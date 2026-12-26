@@ -1,0 +1,13 @@
+{
+  "name": "shuharispec",
+  "displayName": "ShuhariSpec",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/shuharispec/shuharispec",
+  "description": "Open-Source AI Engineering Governance & Living Feature Specs — structured Shu-Ha-Ri workflows for AI coding agents.",
+  "suggestedPrompts": [
+    "Run /setup to configure ShuhariSpec in this repository",
+    "Run /refin start <id> to refine a user story",
+    "Run /kaizen triage to review pending continuous improvements"
+  ]
+}

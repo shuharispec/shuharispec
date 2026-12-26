@@ -1,0 +1,11 @@
+node_modules/
+.env
+*.log
+__pycache__/
+*.py[cod]
+.agents/team-contacts.local.json
+.private/
+.ag-kit-backups/
+reports/
+.DS_Store
+Thumbs.db

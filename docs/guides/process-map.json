@@ -1,0 +1,555 @@
+{
+  "schemaVersion": "1.0.0",
+  "profile": "app",
+  "title": "ShuhariSpec Process Quick-Reference Map",
+  "subtitle": "App Profile (dev + main = Staging + SemVer Tags) · 17 Kanban Stages · Symmetric AI Loop (start -> check -> finish)",
+  "sourcePath": "docs/guides/process-map.json",
+  "siblingGuide": "docs/guides/role-command-quick-reference.md",
+  "automationLegend": [
+    {
+      "id": "auto_local",
+      "badge": "AUTO LOCAL",
+      "icon": "⚡",
+      "label": "Automatic Local / Chat",
+      "description": "Runs immediately in chat or local repo (briefing, self-review, local branch cut, board pull)."
+    },
+    {
+      "id": "ci_auto",
+      "badge": "CI AUTO",
+      "icon": "🤖",
+      "label": "Automatic CI (sync_kanban.py)",
+      "description": "Triggered automatically by .gitlab-ci.yml on branch push, MR merge, or SemVer tag push."
+    },
+    {
+      "id": "ok_gate",
+      "badge": "1 OK GATE",
+      "icon": "✋",
+      "label": "1 Explicit Confirmation Gate",
+      "description": "Previews exact remote Git/GitLab commands (commit, push, MR, merge, tag, note) and waits for 1 explicit user OK."
+    }
+  ],
+  "goldenRules": [
+    {
+      "title": "Upstream Read-Only Photo",
+      "detail": "Never edit docs/features/ in Discovery, Refinement, or Prototype. Write Deltas only; consolidate on the delivery branch via /refin sync during /dev finish."
+    },
+    {
+      "title": "Clean Branch Origin",
+      "detail": "Always cut feature/*, fix/*, and chore/* from clean main (never from dev). Pre-release QA bugs cut from feature/<parent>; emergency hotfixes cut from latest vX.Y.Z tag."
+    },
+    {
+      "title": "Keep feature/* Alive in QA",
+      "detail": "Merging feature/* -> dev deploys to Dev/QA while keeping feature/* alive so /release staging selectively promotes only Done branches to main."
+    },
+    {
+      "title": "Refs #<id> (Never Closes)",
+      "detail": "Always reference issues with Refs #<id> in MRs so GitLab never closes cards prematurely before the Production SemVer tag (vX.Y.Z)."
+    },
+    {
+      "title": "Role-Gated Direct Stage Chaining",
+      "detail": "Invoking a downstream command (/proto start, /dev start, /qa start, /release ...) automatically chains intermediate stages via stage_chain.py only if you hold all intermediate roles in .agents/team-map.json, keeping /estimates, /verify, /refin sync, KPI anchors, and 1 OK Gate intact."
+    }
+  ],
+  "roles": [
+    "Business",
+    "PO",
+    "UX",
+    "Tech Lead",
+    "Dev",
+    "QA",
+    "SM",
+    "DevOps"
+  ],
+  "stages": [
+    {
+      "id": "discovery",
+      "number": 1,
+      "name": "Discovery",
+      "zone": "Upstream",
+      "accent": "sky",
+      "roles": ["Business", "PO"],
+      "kanbanStages": [
+        { "name": "Open", "kind": "queue" },
+        { "name": "RefinBacklog", "kind": "queue" }
+      ],
+      "essentialCommands": [
+        {
+          "cmd": "/idea start <topic>",
+          "autonomy": "auto_local",
+          "summary": "Scan docs/features/ (read-only) + open board items; output problem brief & Socratic questions."
+        },
+        {
+          "cmd": "/idea capture",
+          "autonomy": "ok_gate",
+          "summary": "Draft & create Open or RefinBacklog issue with [PO] prioritization handoff note."
+        }
+      ],
+      "complementaryCommands": [
+        { "cmd": "/brainstorm <topic>", "summary": "Explore architectural & product options with trade-offs." },
+        { "cmd": "/photo --env prod", "summary": "Inspect live production behavior before scoping new work." },
+        { "cmd": "/flow board", "summary": "Review current Kanban WIP and overlapping items." }
+      ],
+      "inputs": [
+        { "name": "Business Idea / Stakeholder Need", "kind": "external" },
+        { "name": "docs/features/ (Read-Only Photo)", "kind": "photo_ro" },
+        { "name": "Open GitLab Board Items", "kind": "board" }
+      ],
+      "outputs": [
+        { "name": "Discovery Briefing (Chat)", "kind": "chat" },
+        { "name": "GitLab Issue (Open or RefinBacklog)", "kind": "issue" },
+        { "name": "[PO] Prioritization Note", "kind": "note" }
+      ],
+      "git": {
+        "branch": "None (board only)",
+        "fromRef": "—",
+        "targetRef": "—",
+        "branchTrack": "none",
+        "lifecycle": "No Git branch or commit created; docs/features/ remains untouched.",
+        "events": [
+          {
+            "action": "Create issue (glab issue create)",
+            "trigger": "ok_gate",
+            "effect": "Publishes card in Open or RefinBacklog with type:* and prio:*"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refinement",
+      "number": 2,
+      "name": "Refinement",
+      "zone": "Upstream",
+      "accent": "sky",
+      "roles": ["PO", "Tech Lead"],
+      "kanbanStages": [
+        { "name": "Refin", "kind": "active" },
+        { "name": "ProtBacklog", "kind": "queue" }
+      ],
+      "essentialCommands": [
+        {
+          "cmd": "/refin start <id>",
+          "autonomy": "auto_local",
+          "summary": "Move RefinBacklog -> Refin, cut refin/<id>-* from main, output delta brief & open questions."
+        },
+        {
+          "cmd": "/refin plan",
+          "autonomy": "auto_local",
+          "summary": "Author INVEST/BDD User Stories (Delta) + optional transient docs/specs/issue-<id>.md."
+        },
+        {
+          "cmd": "/refin check",
+          "autonomy": "auto_local",
+          "summary": "Audit INVEST, Gherkin coverage, needs-prototype flag, and zero docs/features/ edits."
+        },
+        {
+          "cmd": "/refin finish <id>",
+          "autonomy": "ok_gate",
+          "summary": "Update issue, push refin/*, open MR -> main (Refs #<id>), and post [Refin] handoff note."
+        }
+      ],
+      "complementaryCommands": [
+        { "cmd": "/photo [domain]", "summary": "Inspect current domain Living Photo without switching branches." },
+        { "cmd": "/brainstorm", "summary": "Resolve technical/contract trade-offs with Tech Lead." },
+        { "cmd": "/flow board", "summary": "Spot concurrent deltas touching the same domain." }
+      ],
+      "inputs": [
+        { "name": "GitLab Issue (RefinBacklog)", "kind": "issue" },
+        { "name": "docs/features/ (Read-Only Photo)", "kind": "photo_ro" },
+        { "name": "Open Concurrent Domain Issues", "kind": "board" }
+      ],
+      "outputs": [
+        { "name": "INVEST/BDD User Story (Delta)", "kind": "issue" },
+        { "name": "docs/specs/issue-<id>.md (Optional)", "kind": "spec" },
+        { "name": "[Refin] Scope-Locked Note", "kind": "note" }
+      ],
+      "git": {
+        "branch": "refin/<id>-<slug>",
+        "fromRef": "main",
+        "targetRef": "main (+ sync dev)",
+        "branchTrack": "upstream",
+        "lifecycle": "Deleted after merge to main; docs/features/ is never modified in Refinement.",
+        "events": [
+          {
+            "action": "Cut refin/<id>-* from main",
+            "trigger": "auto_local",
+            "effect": "Swaps card RefinBacklog -> Refin"
+          },
+          {
+            "action": "Push refin/<id>-*",
+            "trigger": "ci_auto",
+            "effect": "sync_kanban.py ensures Refin stage"
+          },
+          {
+            "action": "Commit, push & MR -> main (Refs #<id>)",
+            "trigger": "ok_gate",
+            "effect": "Publishes transient spec & locks scope"
+          },
+          {
+            "action": "Merge refin/* -> main (+ sync dev)",
+            "trigger": "ci_auto",
+            "effect": "Moves Refin -> ProtBacklog (UI) or DevBacklog; deletes branch"
+          }
+        ]
+      }
+    },
+    {
+      "id": "prototyping",
+      "number": 3,
+      "name": "Prototyping",
+      "zone": "Upstream",
+      "accent": "teal",
+      "roles": ["UX", "PO", "Dev"],
+      "kanbanStages": [
+        { "name": "Prototype", "kind": "active" },
+        { "name": "DevBacklog", "kind": "queue" }
+      ],
+      "essentialCommands": [
+        {
+          "cmd": "/proto init",
+          "autonomy": "auto_local",
+          "summary": "Bootstrap DESIGN.md, prototype-rules.md, and COMPONENTS.md (once per repo)."
+        },
+        {
+          "cmd": "/proto start <id>",
+          "autonomy": "auto_local",
+          "summary": "Move ProtBacklog -> Prototype, cut proto/<id>-* from main, output UI & 4-state matrix."
+        },
+        {
+          "cmd": "/proto build <target>",
+          "autonomy": "auto_local",
+          "summary": "Build mocked screens via /pro engine + MockStateService (filled/empty/loading/error)."
+        },
+        {
+          "cmd": "/proto check",
+          "autonomy": "auto_local",
+          "summary": "Verify /pro Pre-Flight, 4-state coverage, build/typecheck, and zero docs/features/ edits."
+        },
+        {
+          "cmd": "/proto finish <id>",
+          "autonomy": "ok_gate",
+          "summary": "Commit/push proto/*, open MR -> main (Refs #<id>), and post [Proto] handoff note."
+        }
+      ],
+      "complementaryCommands": [
+        { "cmd": "/preview", "summary": "Start local preview for UX & stakeholder walkthrough." },
+        { "cmd": "/pro open", "summary": "Open the Living Component Showcase." },
+        { "cmd": "/pro simplex", "summary": "Author screens using optional Simplex DSL." },
+        { "cmd": "/pro navegacao", "summary": "Inspect navigation graphs across prototype screens." }
+      ],
+      "inputs": [
+        { "name": "Refined Story (needs-prototype: true)", "kind": "issue" },
+        { "name": "docs/specs/issue-<id>.md", "kind": "spec" },
+        { "name": "DESIGN.md & COMPONENTS.md", "kind": "design" }
+      ],
+      "outputs": [
+        { "name": "docs/prototypes/issue-<id>/ & Mock UI", "kind": "prototype" },
+        { "name": "Updated COMPONENTS.md & Showcase", "kind": "design" },
+        { "name": "[Proto] Validated UX & Contract Note", "kind": "note" }
+      ],
+      "git": {
+        "branch": "proto/<id>-<slug>",
+        "fromRef": "main",
+        "targetRef": "main (+ sync dev)",
+        "branchTrack": "upstream",
+        "lifecycle": "Deleted after merge to main; MockStateService is later stripped before QABacklog.",
+        "events": [
+          {
+            "action": "Cut proto/<id>-* from main",
+            "trigger": "auto_local",
+            "effect": "Swaps card ProtBacklog -> Prototype"
+          },
+          {
+            "action": "Push proto/<id>-*",
+            "trigger": "ci_auto",
+            "effect": "sync_kanban.py ensures Prototype stage"
+          },
+          {
+            "action": "Commit, push & MR -> main (Refs #<id>)",
+            "trigger": "ok_gate",
+            "effect": "Validates UI fields, states & contracts before backend API"
+          },
+          {
+            "action": "Merge proto/* -> main (+ sync dev)",
+            "trigger": "ci_auto",
+            "effect": "Moves Prototype -> DevBacklog; deletes branch"
+          }
+        ]
+      }
+    },
+    {
+      "id": "development",
+      "number": 4,
+      "name": "Development",
+      "zone": "Downstream",
+      "accent": "blue",
+      "roles": ["Dev", "Tech Lead"],
+      "kanbanStages": [
+        { "name": "Development", "kind": "active" },
+        { "name": "QABacklog", "kind": "queue" }
+      ],
+      "essentialCommands": [
+        {
+          "cmd": "/dev start <id>",
+          "autonomy": "auto_local",
+          "summary": "Cut feature/<id>-* from clean main, move DevBacklog -> Development, output micro-plan."
+        },
+        {
+          "cmd": "/dev check",
+          "autonomy": "auto_local",
+          "summary": "Cross-check Gherkin vs diff, verify prototype mocks stripped, run /verify & sync check."
+        },
+        {
+          "cmd": "/dev finish <id>",
+          "autonomy": "ok_gate",
+          "summary": "Run /refin sync <id>, commit/push, open MR -> dev (Refs #<id>), and post [Dev] note."
+        }
+      ],
+      "complementaryCommands": [
+        { "cmd": "/refin sync <id>", "summary": "Consolidate implemented delta into docs/features/ and remove transient spec." },
+        { "cmd": "/verify", "summary": "Execute build, lint, typecheck, and automated test suite." },
+        { "cmd": "/test", "summary": "Generate or run unit, integration, and E2E tests." },
+        { "cmd": "/debug", "summary": "Run 4-phase systematic root-cause debugging." },
+        { "cmd": "/create / /enhance", "summary": "Scaffold or evolve application modules." },
+        { "cmd": "/remember", "summary": "Persist architecture or convention decisions to memory." }
+      ],
+      "inputs": [
+        { "name": "Ready User Story (DevBacklog)", "kind": "issue" },
+        { "name": "docs/features/ (Current Photo)", "kind": "photo_ro" },
+        { "name": "Transient Spec & Prototype Artifacts", "kind": "prototype" }
+      ],
+      "outputs": [
+        { "name": "Real API & UI Code + Tests (Mocks Stripped)", "kind": "code" },
+        { "name": "Synced docs/features/ (Living Photo Updated)", "kind": "photo_rw" },
+        { "name": "MR -> dev (Refs #<id>) + [Dev] Note", "kind": "mr" }
+      ],
+      "git": {
+        "branch": "feature/<id>-<slug>",
+        "fromRef": "main (NEVER dev)",
+        "targetRef": "dev (KEEP feature/* alive)",
+        "branchTrack": "feature",
+        "lifecycle": "Merged into dev for QA while kept ALIVE so /release staging selectively merges only Done items to main.",
+        "events": [
+          {
+            "action": "Cut feature/<id>-* from clean main",
+            "trigger": "auto_local",
+            "effect": "Swaps card DevBacklog -> Development"
+          },
+          {
+            "action": "Push feature/<id>-*",
+            "trigger": "ci_auto",
+            "effect": "sync_kanban.py ensures Development stage"
+          },
+          {
+            "action": "/refin sync, commit, push & MR -> dev (Refs #<id>)",
+            "trigger": "ok_gate",
+            "effect": "Bundles code + updated docs/features/ atomically for review"
+          },
+          {
+            "action": "Merge feature/* -> dev (deploy:dev)",
+            "trigger": "ci_auto",
+            "effect": "Moves Development -> QABacklog; KEEPS feature/* branch alive"
+          }
+        ]
+      }
+    },
+    {
+      "id": "qa",
+      "number": 5,
+      "name": "QA Validation (Dev)",
+      "zone": "Downstream",
+      "accent": "amber",
+      "roles": ["QA", "SM"],
+      "kanbanStages": [
+        { "name": "QA", "kind": "active" },
+        { "name": "Done", "kind": "handoff" }
+      ],
+      "essentialCommands": [
+        {
+          "cmd": "/qa start <id>",
+          "autonomy": "auto_local",
+          "summary": "Move QABacklog -> QA, read Dev Living Photo, and generate BDD & regression script."
+        },
+        {
+          "cmd": "/qa check",
+          "autonomy": "auto_local",
+          "summary": "Run E2E/automated checks and compile pass/fail matrix against Gherkin & business rules."
+        },
+        {
+          "cmd": "/qa finish <id>",
+          "autonomy": "ok_gate",
+          "summary": "Approve in Dev: QA -> Done (+ [QA] note); or direct Closed for pre-release QA bug."
+        },
+        {
+          "cmd": "/qa reject <id>",
+          "autonomy": "ok_gate",
+          "summary": "Open linked type:bug in Development and mark parent QA + Blocked."
+        }
+      ],
+      "complementaryCommands": [
+        { "cmd": "/photo --env dev", "summary": "Inspect exact functional photo deployed on origin/dev." },
+        { "cmd": "/test", "summary": "Execute Playwright E2E or automated regression tests." },
+        { "cmd": "/flow block / unblock", "summary": "Manage Blocked impediments with [SM] notes." },
+        { "cmd": "/kpi --open", "summary": "Inspect Cycle Time, Aging WIP, and Flow Efficiency." }
+      ],
+      "inputs": [
+        { "name": "Deployed Dev Environment (origin/dev)", "kind": "env" },
+        { "name": "Dev Living Photo (/photo --env dev)", "kind": "photo_ro" },
+        { "name": "Story BDD Criteria + [Dev] Handoff Note", "kind": "issue" }
+      ],
+      "outputs": [
+        { "name": "BDD Test Script & Evidence Matrix", "kind": "test" },
+        { "name": "Approved Card (Done) + [QA] Note", "kind": "note" },
+        { "name": "Or Linked type:bug + Parent Blocked", "kind": "bug" }
+      ],
+      "git": {
+        "branch": "origin/dev (validated)",
+        "fromRef": "feature/<id>-* (alive)",
+        "targetRef": "Awaiting /release staging",
+        "branchTrack": "dev",
+        "lifecycle": "No branch merge on pass; pre-release QA bugs cut fix/<bug> off feature/<id>-* and re-integrate into dev.",
+        "events": [
+          {
+            "action": "Pull QABacklog -> QA",
+            "trigger": "auto_local",
+            "effect": "Starts Dev validation against origin/dev"
+          },
+          {
+            "action": "Approve QA -> Done (or Reject -> type:bug)",
+            "trigger": "ok_gate",
+            "effect": "Marks feature/<id>-* eligible for selective promotion to main"
+          }
+        ]
+      }
+    },
+    {
+      "id": "release",
+      "number": 6,
+      "name": "Release Pipeline",
+      "zone": "Release Pipeline",
+      "accent": "emerald",
+      "roles": ["DevOps", "PO", "Business", "SM"],
+      "kanbanStages": [
+        { "name": "StagingBacklog", "kind": "queue" },
+        { "name": "StagingValidation", "kind": "active" },
+        { "name": "StagingValidated", "kind": "handoff" },
+        { "name": "PreProdBacklog", "kind": "queue" },
+        { "name": "PreProdValidation", "kind": "active" },
+        { "name": "PreProdValidated", "kind": "handoff" },
+        { "name": "Closed", "kind": "done" }
+      ],
+      "essentialCommands": [
+        {
+          "cmd": "/release staging <ids>",
+          "autonomy": "ok_gate",
+          "summary": "Selectively merge ONLY Done feature/* -> main, delete merged branches, sync main -> dev."
+        },
+        {
+          "cmd": "/release validate staging|preprod",
+          "autonomy": "ok_gate",
+          "summary": "Guide PO/Business homologation (approve or open fix-forward/revert bug)."
+        },
+        {
+          "cmd": "/release rc <vX.Y.Z-rc.N>",
+          "autonomy": "ok_gate",
+          "summary": "Cut Release Candidate tag on main from StagingValidated issues."
+        },
+        {
+          "cmd": "/release prod <vX.Y.Z>",
+          "autonomy": "ok_gate",
+          "summary": "Run 5-Phase Safety Check, cut Production tag on main, and publish Release Notes."
+        }
+      ],
+      "complementaryCommands": [
+        { "cmd": "/release hotfix <id>", "summary": "Express Prod patch from latest vX.Y.Z tag + mandatory back-merge to main & dev." },
+        { "cmd": "/photo --diff prod..staging", "summary": "Generate business-level functional diff for homologation & release notes." },
+        { "cmd": "/deploy check / rollback", "summary": "Run pre-deploy safety checks or roll back to prior SemVer tag." },
+        { "cmd": "/flow kpi", "summary": "Refresh Lead Time, Throughput, and Release Time dashboard." }
+      ],
+      "inputs": [
+        { "name": "Approved Done Branches (feature/*)", "kind": "code" },
+        { "name": "Functional Diff (/photo --diff prod..staging)", "kind": "photo_ro" },
+        { "name": "Homologation Sign-Off (PO / Business)", "kind": "note" }
+      ],
+      "outputs": [
+        { "name": "Staging Build (main) + Synced dev", "kind": "env" },
+        { "name": "Immutable SemVer Tags (rc.N -> vX.Y.Z)", "kind": "tag" },
+        { "name": "Release Notes + Closed Issues", "kind": "release" }
+      ],
+      "git": {
+        "branch": "main + SemVer tags",
+        "fromRef": "Done feature/* -> main",
+        "targetRef": "vX.Y.Z-rc.N -> vX.Y.Z",
+        "branchTrack": "main",
+        "lifecycle": "Deletes promoted feature/* branches, syncs main -> dev, and drives PreProd/Prod via immutable SemVer tags.",
+        "events": [
+          {
+            "action": "Selective merge Done feature/* -> main + sync main -> dev",
+            "trigger": "ok_gate",
+            "effect": "Deletes feature/* and prevents unapproved dev work from leaking to Staging"
+          },
+          {
+            "action": "Push main (deploy:staging)",
+            "trigger": "ci_auto",
+            "effect": "sync_kanban.py moves Done -> StagingBacklog"
+          },
+          {
+            "action": "Push tag vX.Y.Z-rc.N (deploy:preprod)",
+            "trigger": "ci_auto",
+            "effect": "After 1 OK tag push, sync_kanban.py moves StagingValidated -> PreProdBacklog"
+          },
+          {
+            "action": "Push tag vX.Y.Z (deploy:prod)",
+            "trigger": "ci_auto",
+            "effect": "After 1 OK tag push, sync_kanban.py closes PreProdValidated -> Closed"
+          }
+        ]
+      }
+    }
+  ],
+  "bugPaths": [
+    {
+      "id": "qa-prerelease",
+      "number": 1,
+      "name": "QA Pre-Release Bug (Dev)",
+      "accent": "amber",
+      "triggerCommand": "/qa reject <parent>",
+      "branchFrom": "feature/<parent>-*",
+      "branchName": "fix/<bug>-<slug>",
+      "mergeTarget": "fix/<bug> -> feature/<parent> -> dev (Refs #<bug>)",
+      "kanbanOutcome": "Parent stays QA + Blocked; on approved retest, /qa finish <bug> closes bug directly (Closed, excluded from release notes) and unblocks parent."
+    },
+    {
+      "id": "staging-preprod",
+      "number": 2,
+      "name": "Staging / PreProd Bug",
+      "accent": "orange",
+      "triggerCommand": "/release validate staging|preprod",
+      "branchFrom": "main",
+      "branchName": "fix/<bug>-<slug>",
+      "mergeTarget": "Fix-forward -> main (+ sync dev), or git revert to hold feature; cut vX.Y.Z-rc.(N+1) if in PreProd",
+      "kanbanOutcome": "Parent stays StagingValidation / PreProdValidation + Blocked until fix validates."
+    },
+    {
+      "id": "prod-normal",
+      "number": 3,
+      "name": "Normal Production Bug",
+      "accent": "blue",
+      "triggerCommand": "/dev start <bug>",
+      "branchFrom": "main",
+      "branchName": "fix/<bug>-<slug>",
+      "mergeTarget": "Full app flow: dev (QA) -> main (Staging) -> vX.Y.Z-rc.N -> vX.Y.Z",
+      "kanbanOutcome": "Independent type:bug traversing Development -> QABacklog -> QA -> Done -> Staging -> PreProd -> Closed; included in release notes."
+    },
+    {
+      "id": "prod-hotfix",
+      "number": 4,
+      "name": "Emergency Production Hotfix",
+      "accent": "red",
+      "triggerCommand": "/release hotfix <id>",
+      "branchFrom": "Latest stable tag vX.Y.Z",
+      "branchName": "hotfix/<id>-<slug>",
+      "mergeTarget": "Patch tags vX.Y.(Z+1)-rc.1 -> vX.Y.(Z+1) + MANDATORY back-merge to main and dev",
+      "kanbanOutcome": "Express track (Development -> PreProdBacklog -> Closed); delete hotfix/* after back-merge and notify open feature/* branches."
+    }
+  ]
+}

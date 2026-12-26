@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team, Roles &amp; Communication Plan Map — shuharispec</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #0B1120; --surface: #111827; --surface-2: #162033; --border: #1E293B;
+      --border-strong: #334155; --text: #F8FAFC; --muted: #94A3B8;
+      --sky: #38BDF8; --teal: #14B8A6; --blue: #3B82F6; --amber: #F59E0B;
+      --emerald: #10B981; --red: #EF4444; --shadow: 0 10px 26px rgba(2, 6, 23, 0.45);
+    }
+    [data-theme="light"] {
+      --bg: #F1F5F9; --surface: #FFFFFF; --surface-2: #F8FAFC; --border: #CBD5E1;
+      --border-strong: #94A3B8; --text: #0F172A; --muted: #475569;
+      --sky: #0369A1; --teal: #0F766E; --blue: #1D4ED8; --amber: #B45309;
+      --emerald: #047857; --red: #B91C1C; --shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+           background: var(--bg); color: var(--text); line-height: 1.45; padding: 20px 20px 56px; }
+    .wrap { max-width: 1520px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;
+              padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 22px; font-weight: 750; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .btn { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong);
+            border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); }
+    .kpi-val { font-size: 24px; font-weight: 750; color: var(--sky); }
+    .kpi-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; background: var(--surface);
+                padding: 12px; border-radius: 12px; border: 1px solid var(--border); }
+    .filters input, .filters select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong);
+                                      border-radius: 8px; padding: 7px 10px; font-size: 13px; }
+    .filters input { flex: 1 1 240px; }
+    section { margin-bottom: 26px; }
+    h2 { font-size: 16px; margin: 0 0 12px; color: var(--sky); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); }
+    .card-title { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+             background: rgba(56, 189, 248, 0.14); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .pill.role { background: rgba(16, 185, 129, 0.14); color: var(--emerald); border-color: rgba(16, 185, 129, 0.35); }
+    .pill.warn { background: rgba(245, 158, 11, 0.14); color: var(--amber); border-color: rgba(245, 158, 11, 0.35); }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden;
+             border: 1px solid var(--border); box-shadow: var(--shadow); }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+    th { background: var(--surface-2); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Team, Roles &amp; Communication Plan Map — shuharispec</h1>
+        <div class="subtitle">Single source of truth for Users x Roles x Communication Channels &amp; Kanban Handoffs</div>
+      </div>
+      <button class="btn" id="themeBtn">Toggle Theme</button>
+    </header>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-val">1</div><div class="kpi-lbl">Active Users</div></div>
+      <div class="kpi"><div class="kpi-val">8</div><div class="kpi-lbl">Mapped Roles</div></div>
+      <div class="kpi"><div class="kpi-val">5</div><div class="kpi-lbl">Channels</div></div>
+      <div class="kpi"><div class="kpi-val">6</div><div class="kpi-lbl">Plan Rules</div></div>
+    </div>
+
+    <div class="filters">
+      <input id="qInput" type="search" placeholder="Search user, role, trigger..." />
+      <select id="roleSelect"><option value="">All Roles</option><option value="Business">Business</option>
+<option value="Dev">Dev</option>
+<option value="DevOps">DevOps</option>
+<option value="PO">PO</option>
+<option value="QA">QA</option>
+<option value="SM">SM</option>
+<option value="TechLead">TechLead</option>
+<option value="UX">UX</option></select>
+      <select id="toolSelect"><option value="">All Tools</option><option value="discord">discord</option>
+<option value="email">email</option>
+<option value="gitlab">gitlab</option>
+<option value="teams">teams</option>
+<option value="whatsapp">whatsapp</option></select>
+      <select id="eventSelect"><option value="">All Events</option><option value="alert">alert</option>
+<option value="ceremony">ceremony</option>
+<option value="handoff">handoff</option>
+<option value="report">report</option></select>
+    </div>
+
+    <section>
+      <h2>Users &amp; Roles</h2>
+      <div class="grid" id="usersGrid"></div>
+    </section>
+
+    <section>
+      <h2>Communication Tools &amp; Channels</h2>
+      <div class="grid" id="channelsGrid"></div>
+    </section>
+
+    <section>
+      <h2>Communication Plan (Handoffs &amp; Ceremonies)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Trigger / Event</th>
+            <th>Type</th>
+            <th>Channel</th>
+            <th>Responsible Roles</th>
+            <th>Notified Roles</th>
+            <th>Cadence / SLA</th>
+          </tr>
+        </thead>
+        <tbody id="planBody"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const DATA = {"projectName": "shuharispec", "users": [{"id": "wladimir-lotufo", "name": "Wladimir Lotufo Filho", "kind": "internal", "active": true, "roles": ["PO", "TechLead", "Dev", "QA", "DevOps"], "handles": {"gitlab": "@wladimir_l_com"}, "preferredChannels": ["gitlab", "whatsapp-alerts", "teams-sync"]}], "channels": [{"id": "gitlab", "tool": "gitlab", "name": "GitLab Issues & Merge Requests", "purpose": "17-stage Kanban tracking, MRs (Refs #<id>), and [Role] handoff notes", "publicRef": "shuharispec/shuharispec", "skillAdapter": "gitlab-issues"}, {"id": "whatsapp-alerts", "tool": "whatsapp", "name": "WhatsApp Direct / Alerts", "purpose": "Urgent blockers, release approvals, and quick async check-ins", "skillAdapter": "whatsapp"}, {"id": "teams-sync", "tool": "teams", "name": "Microsoft Teams", "purpose": "Daily ceremonies, refinement syncs, and Sprint Reviews", "skillAdapter": "teams"}, {"id": "discord-dev", "tool": "discord", "name": "Discord Dev Channel", "purpose": "Technical discussions, kit updates, and automated reports", "skillAdapter": "discord"}, {"id": "email-formal", "tool": "email", "name": "Corporate Email", "purpose": "Formal release notes, acceptance terms, and external stakeholder updates", "skillAdapter": "email"}], "communicationPlan": [{"id": "refin-done", "eventType": "handoff", "trigger": "Refin -> ProtBacklog / DevBacklog", "channelId": "gitlab", "responsibleRoles": ["PO", "TechLead"], "notifiedRoles": ["UX", "Dev"], "cadenceOrSla": "On /refin finish", "messageTemplate": "[Refin] {issue} scope locked: {url} {mentions}"}, {"id": "dev-to-qa", "eventType": "handoff", "trigger": "Development -> QABacklog", "channelId": "gitlab", "responsibleRoles": ["Dev"], "notifiedRoles": ["QA"], "cadenceOrSla": "On /dev finish MR", "messageTemplate": "[Dev] {issue} ready for QA: {url} {mentions}"}, {"id": "qa-approved", "eventType": "handoff", "trigger": "QA -> Done", "channelId": "gitlab", "responsibleRoles": ["QA"], "notifiedRoles": ["PO", "DevOps"], "cadenceOrSla": "On /qa finish", "messageTemplate": "[QA] {issue} approved: {url} {mentions}"}, {"id": "blocked-alert", "eventType": "alert", "trigger": "Blocked", "channelId": "whatsapp-alerts", "responsibleRoles": ["SM", "TechLead"], "notifiedRoles": ["PO", "Dev", "QA"], "cadenceOrSla": "Immediate (< 15m)", "messageTemplate": "[Blocked] {issue} ({title}) needs attention: {url} {mentions}"}, {"id": "daily-sync", "eventType": "ceremony", "trigger": "Daily Scrum", "channelId": "teams-sync", "responsibleRoles": ["SM"], "notifiedRoles": ["PO", "Dev", "QA"], "cadenceOrSla": "Daily 09:00"}, {"id": "release-prod", "eventType": "report", "trigger": "Release Prod (vX.Y.Z)", "channelId": "email-formal", "responsibleRoles": ["DevOps", "PO"], "notifiedRoles": ["Business", "Dev", "QA"], "cadenceOrSla": "Per release tag"}], "i18n": {"title": "Team, Roles & Communication Plan Map", "subtitle": "Single source of truth for Users x Roles x Communication Channels & Kanban Handoffs", "generated_note": "Generated file — do not edit manually. Source: `.agents/team-map.json`.", "sec_summary": "Overview", "sec_users": "Users & Roles", "sec_channels": "Communication Tools & Channels", "sec_plan": "Communication Plan (Handoffs & Ceremonies)", "sec_diagram": "Communication Topology", "col_user": "User", "col_kind": "Type", "col_roles": "Roles", "col_handles": "Public Handles", "col_preferred": "Preferred Channels", "col_channel": "Channel", "col_tool": "Tool", "col_purpose": "Purpose", "col_ref": "Public Ref / Adapter", "col_trigger": "Trigger / Event", "col_event_type": "Type", "col_responsible": "Responsible Roles", "col_notified": "Notified Roles", "col_cadence": "Cadence / SLA", "filter_search": "Search user, role, trigger...", "filter_role": "All Roles", "filter_tool": "All Tools", "filter_event": "All Events", "theme_toggle": "Toggle Theme", "kpi_users": "Active Users", "kpi_roles": "Mapped Roles", "kpi_channels": "Channels", "kpi_events": "Plan Rules", "empty_users": "No users match the current filter.", "empty_plan": "No communication rules match the current filter."}};
+    const chMap = Object.fromEntries(DATA.channels.map(c => [c.id, c]));
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    function applyFilters() {
+      const q = document.getElementById("qInput").value.trim().toLowerCase();
+      const role = document.getElementById("roleSelect").value;
+      const tool = document.getElementById("toolSelect").value;
+      const ev = document.getElementById("eventSelect").value;
+
+      const users = DATA.users.filter(u => {
+        if (role && !(u.roles || []).includes(role)) return false;
+        if (tool && !(u.preferredChannels || []).some(cid => chMap[cid]?.tool === tool)) return false;
+        if (q) {
+          const blob = [u.name, u.id, ...(u.roles || []), ...Object.values(u.handles || {})].join(" ").toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("usersGrid").innerHTML = users.length ? users.map(u => `
+        <div class="card">
+          <div class="card-title"><span>${esc(u.name)}</span><span class="pill ${u.kind === 'external' ? 'warn' : ''}">${esc(u.kind)}</span></div>
+          <div class="muted"><code>${esc(u.id)}</code></div>
+          <div class="pills">${(u.roles || []).map(r => `<span class="pill role">${esc(r)}</span>`).join("")}</div>
+          <div class="muted" style="margin-top:8px">${Object.entries(u.handles || {}).map(([k,v]) => `${esc(k)}: <code>${esc(v)}</code>`).join(" · ") || "—"}</div>
+        </div>
+      `).join("") : `<div class="muted">${esc(DATA.i18n.empty_users)}</div>`;
+
+      const channels = DATA.channels.filter(c => (!tool || c.tool === tool) && (!q || (c.name + " " + c.tool + " " + (c.purpose || "")).toLowerCase().includes(q)));
+      document.getElementById("channelsGrid").innerHTML = channels.map(c => `
+        <div class="card">
+          <div class="card-title"><span>${esc(c.name)}</span><span class="pill">${esc(c.tool)}</span></div>
+          <div class="muted" style="margin-top:4px">${esc(c.purpose || "")}</div>
+          <div class="muted" style="margin-top:6px"><code>${esc(c.publicRef || c.skillAdapter || c.id)}</code></div>
+        </div>
+      `).join("");
+
+      const plans = DATA.communicationPlan.filter(p => {
+        const ch = chMap[p.channelId];
+        if (ev && p.eventType !== ev) return false;
+        if (tool && ch?.tool !== tool) return false;
+        if (role && !(p.responsibleRoles || []).includes(role) && !(p.notifiedRoles || []).includes(role)) return false;
+        if (q && !(p.trigger + " " + (ch?.name || "") + " " + (p.cadenceOrSla || "")).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("planBody").innerHTML = plans.length ? plans.map(p => `
+        <tr>
+          <td><strong>${esc(p.trigger)}</strong></td>
+          <td><span class="pill">${esc(p.eventType)}</span></td>
+          <td>${esc(chMap[p.channelId]?.name || p.channelId)}</td>
+          <td>${(p.responsibleRoles || []).map(r => `<span class="pill role">${esc(r)}</span>`).join(" ")}</td>
+          <td>${(p.notifiedRoles || []).map(r => `<span class="pill">${esc(r)}</span>`).join(" ") || "—"}</td>
+          <td>${esc(p.cadenceOrSla || "—")}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="6" class="muted">${esc(DATA.i18n.empty_plan)}</td></tr>`;
+    }
+
+    ["qInput", "roleSelect", "toolSelect", "eventSelect"].forEach(id => {
+      document.getElementById(id).addEventListener("input", applyFilters);
+      document.getElementById(id).addEventListener("change", applyFilters);
+    });
+    applyFilters();
+  </script>
+</body>
+</html>

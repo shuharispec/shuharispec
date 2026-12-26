@@ -1,0 +1,22 @@
+#!/bin/sh
+# Conventional Commit & Issue Reference Guard
+# Enable once per clone: git config core.hooksPath .githooks
+
+COMMIT_MSG_FILE="$1"
+FIRST_LINE=$(head -n1 "$COMMIT_MSG_FILE")
+
+# Allow Git-generated merge/revert commits
+if echo "$FIRST_LINE" | grep -qE "^(Merge |Revert )"; then
+  exit 0
+fi
+
+PATTERN="^(feat|fix|chore|docs|proto|refactor|test|ci)(\([a-zA-Z0-9._#-]+\))?: .+"
+if ! echo "$FIRST_LINE" | grep -qE "$PATTERN"; then
+  echo "ERROR: Commit message must follow Conventional Commits."
+  echo "  Example: feat(#1): train gitlab-issues skill for multi-repo routing"
+  echo "  Example: docs(#2): add skill training refinement spec"
+  echo "  Actual:  $FIRST_LINE"
+  exit 1
+fi
+
+exit 0

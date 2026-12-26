@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shuharispec.local/schemas/team-map.schema.json",
+  "title": "ShuhariSpec Team, Roles & Communication Plan Map",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "projectName",
+    "channels",
+    "users",
+    "communicationPlan"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "projectName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workingLanguage": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Optional language override (e.g., en, pt-BR). Defaults to .agents/project-config.json workingLanguage."
+    },
+    "rolesCatalog": {
+      "type": "array",
+      "description": "Optional custom roles extending ShuhariSpec's 8 canonical roles (Business, PO, UX, TechLead, Dev, QA, SM, DevOps).",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "tool", "name"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "tool": {
+            "type": "string",
+            "enum": ["gitlab", "whatsapp", "teams", "discord", "email", "meet", "miro", "slack", "other"]
+          },
+          "name": { "type": "string", "minLength": 1 },
+          "purpose": { "type": "string" },
+          "publicRef": { "type": "string" },
+          "skillAdapter": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "users": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "kind", "roles"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "enum": ["internal", "external"] },
+          "active": { "type": "boolean", "default": true },
+          "roles": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "handles": {
+            "type": "object",
+            "description": "Public/non-PII handles only (e.g., gitlab, discord, teams). Never store phone numbers or personal emails here.",
+            "additionalProperties": { "type": "string" }
+          },
+          "preferredChannels": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "communicationPlan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "eventType", "trigger", "channelId", "responsibleRoles"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "eventType": {
+            "type": "string",
+            "enum": ["handoff", "ceremony", "alert", "report"]
+          },
+          "trigger": { "type": "string", "minLength": 1 },
+          "channelId": { "type": "string", "minLength": 1 },
+          "responsibleRoles": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "notifiedRoles": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "cadenceOrSla": { "type": "string" },
+          "messageTemplate": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

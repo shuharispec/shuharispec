@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "defaultChannel": "prod",
+  "members": {
+    "9b2b4adcbd0c30d60238de90daa2f58d510d41c9d7e81ba79b36766ffcc98586": "staging"
+  }
+}

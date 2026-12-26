@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "projectName": "shuharispec",
+  "projectType": "legacy",
+  "profile": "toolkit",
+  "workingLanguage": "en",
+  "installedKitVersion": "1.0.0",
+  "kitMode": "plugin",
+  "kanban": {
+    "provider": "gitlab",
+    "project": "shuharispec/shuharispec"
+  },
+  "git": {
+    "host": "gitlab",
+    "branches": {
+      "integration": "main",
+      "staging": "main"
+    }
+  },
+  "ci": {
+    "provider": "gitlab-ci"
+  },
+  "testing": {
+    "runner": "node --test; python -m unittest",
+    "e2e": "none"
+  }
+}

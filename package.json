@@ -1,0 +1,46 @@
+{
+  "name": "shuharispec",
+  "version": "1.0.0",
+  "description": "Open-Source AI Engineering Governance & Living Feature Specs — structured Shu-Ha-Ri workflows for AI coding agents.",
+  "license": "Apache-2.0",
+  "author": "Wladimir Lotufo Filho",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shuharispec/shuharispec.git"
+  },
+  "homepage": "https://shuharispec.com",
+  "bugs": {
+    "url": "https://github.com/shuharispec/shuharispec/issues"
+  },
+  "keywords": [
+    "shuharispec",
+    "ai-engineering",
+    "living-specs",
+    "spec-driven-development",
+    "ai-agents",
+    "kanban",
+    "governance",
+    "shuhari",
+    "antigravity",
+    "gemini-cli"
+  ],
+  "type": "module",
+  "bin": {
+    "shuharispec": "./bin/cli.js"
+  },
+  "files": [
+    "bin",
+    "kit",
+    "plugin.json",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test bin/cli.test.js",
+    "publish-plugin": "node ./bin/cli.js publish-plugin"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

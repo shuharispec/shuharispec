@@ -1,0 +1,317 @@
+{
+  "$schema": "schemas/manifest.schema.json",
+  "agents": {},
+  "contracts": {
+    "antigravityRuntime": "1.0.0",
+    "componentApi": "1.0.0",
+    "memorySchema": "1.0.0",
+    "rulesApi": "1.0.0",
+    "workflowApi": "1.0.0"
+  },
+  "kitVersion": "1.0.0",
+  "rules": {
+    "gitlab-kanban": {
+      "path": "rules/gitlab-kanban.md",
+      "priority": "P1",
+      "trigger": "always_on",
+      "version": "1.0.0"
+    },
+    "kanban-workflow": {
+      "path": "rules/kanban-workflow.md",
+      "priority": "P0",
+      "trigger": "always_on",
+      "version": "1.3.0"
+    }
+  },
+  "runtimes": {
+    "antigravity": {
+      "path": "antigravity.json",
+      "phases": {
+        "discovery": {
+          "rules": ".agents/rules",
+          "skills": ".agents/skills",
+          "workflows": ".agents/workflows"
+        },
+        "hooks": {
+          "config": ".agents/hooks.json",
+          "policy": ".agents/hooks/validate-tool-call.mjs"
+        },
+        "mcp": {
+          "cliGlobalConfig": "~/.gemini/antigravity-cli/mcp_config.json",
+          "suiteGlobalConfig": "~/.gemini/config/mcp_config.json",
+          "workspaceConfig": ".agents/mcp_config.json"
+        },
+        "orchestration": {
+          "agents": [
+            "orchestrator",
+            "project-planner",
+            "security-auditor",
+            "test-engineer"
+          ],
+          "skills": [
+            "coordinator-mode",
+            "parallel-agents",
+            "intelligent-routing",
+            "verify-changes"
+          ],
+          "workflows": [
+            "coordinate",
+            "orchestrate"
+          ]
+        },
+        "plugin": {
+          "builder": ".agents/hooks/build-plugin.mjs",
+          "defaultOutput": "dist/antigravity-plugin"
+        },
+        "validation": {
+          "doctor": ".agents/hooks/antigravity-doctor.mjs",
+          "tests": ".agents/hooks/tests"
+        }
+      },
+      "requiredCliCommands": [
+        "changelog",
+        "plugin",
+        "update"
+      ],
+      "schemaVersion": "1.0.0"
+    }
+  },
+  "schemaVersion": "1.0.0",
+  "skills": {
+    "dev": {
+      "allowedTools": [
+        "read_file",
+        "write_file",
+        "edit_file",
+        "run_command"
+      ],
+      "path": "skills/dev/SKILL.md",
+      "scripts": [],
+      "version": "1.1.0"
+    },
+    "estimates": {
+      "allowedTools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Grep",
+        "Glob",
+        "Bash"
+      ],
+      "path": "skills/estimates/SKILL.md",
+      "scripts": [
+        "skills/estimates/scripts/estimate_sp.py",
+        "skills/estimates/scripts/render_timeline_svg.py",
+        "skills/estimates/scripts/test_estimate_sp.py",
+        "skills/estimates/scripts/test_render_timeline_svg.py"
+      ],
+      "version": "1.0.0"
+    },
+    "flow": {
+      "allowedTools": [
+        "read_file",
+        "run_command"
+      ],
+      "path": "skills/flow/SKILL.md",
+      "scripts": [
+        "skills/flow/scripts/stage_chain.py",
+        "skills/flow/scripts/test_stage_chain.py",
+        "skills/flow/scripts/test_trace_issue.py",
+        "skills/flow/scripts/trace_issue.py"
+      ],
+      "version": "1.1.0"
+    },
+    "gitlab-issues": {
+      "allowedTools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Grep",
+        "Glob",
+        "Bash"
+      ],
+      "path": "skills/gitlab-issues/SKILL.md",
+      "scripts": [
+        "skills/gitlab-issues/scripts/bootstrap_board.py",
+        "skills/gitlab-issues/scripts/bootstrap_repo.py",
+        "skills/gitlab-issues/scripts/dashboard_v2.py",
+        "skills/gitlab-issues/scripts/dashboard_v3.py",
+        "skills/gitlab-issues/scripts/delivery_metrics.py",
+        "skills/gitlab-issues/scripts/gitlab_env.py",
+        "skills/gitlab-issues/scripts/kanban_kpi.py",
+        "skills/gitlab-issues/scripts/test_bootstrap_repo.py",
+        "skills/gitlab-issues/scripts/test_dashboard_v2.py",
+        "skills/gitlab-issues/scripts/test_dashboard_v3.py",
+        "skills/gitlab-issues/scripts/test_delivery_metrics.py",
+        "skills/gitlab-issues/scripts/test_kanban_kpi.py",
+        "skills/gitlab-issues/scripts/test_worklog.py",
+        "skills/gitlab-issues/scripts/worklog.py"
+      ],
+      "version": "1.0.0"
+    },
+    "idea": {
+      "allowedTools": [
+        "read_file",
+        "write_file",
+        "edit_file",
+        "run_command"
+      ],
+      "path": "skills/idea/SKILL.md",
+      "scripts": [],
+      "version": "1.0.0"
+    },
+    "kaizen": {
+      "allowedTools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Grep",
+        "Glob",
+        "Bash"
+      ],
+      "path": "skills/kaizen/SKILL.md",
+      "scripts": [
+        "skills/kaizen/scripts/kaizen_queue.py",
+        "skills/kaizen/scripts/test_kaizen_queue.py"
+      ],
+      "version": "1.1.0"
+    },
+    "kpi": {
+      "allowedTools": [
+        "read_file",
+        "run_command"
+      ],
+      "path": "skills/kpi/SKILL.md",
+      "scripts": [],
+      "version": "1.0.0"
+    },
+    "lean-inception": {
+      "allowedTools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Grep",
+        "Glob",
+        "Bash"
+      ],
+      "path": "skills/lean-inception/SKILL.md",
+      "scripts": [],
+      "version": "1.0.0"
+    },
+    "meeting": {
+      "allowedTools": [
+        "read_file",
+        "write_file",
+        "edit_file",
+        "run_command"
+      ],
+      "path": "skills/meeting/SKILL.md",
+      "scripts": [],
+      "version": "1.0.0"
+    },
+    "miro": {
+      "allowedTools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Grep",
+        "Glob",
+        "Bash"
+      ],
+      "path": "skills/miro/SKILL.md",
+      "scripts": [],
+      "version": "1.0.0"
+    },
+    "photo": {
+      "allowedTools": [
+        "read_file",
+        "run_command"
+      ],
+      "path": "skills/photo/SKILL.md",
+      "scripts": [],
+      "version": "1.0.0"
+    },
+    "proto": {
+      "allowedTools": [
+        "read_file",
+        "write_file",
+        "edit_file",
+        "run_command"
+      ],
+      "path": "skills/proto/SKILL.md",
+      "scripts": [],
+      "version": "2.2.0"
+    },
+    "qa": {
+      "allowedTools": [
+        "read_file",
+        "write_file",
+        "edit_file",
+        "run_command"
+      ],
+      "path": "skills/qa/SKILL.md",
+      "scripts": [],
+      "version": "1.0.0"
+    },
+    "refin": {
+      "allowedTools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Grep",
+        "Glob",
+        "Bash"
+      ],
+      "path": "skills/refin/SKILL.md",
+      "scripts": [],
+      "version": "2.3.0"
+    },
+    "release": {
+      "allowedTools": [
+        "read_file",
+        "write_file",
+        "edit_file",
+        "run_command"
+      ],
+      "path": "skills/release/SKILL.md",
+      "scripts": [],
+      "version": "1.1.0"
+    },
+    "setup": {
+      "allowedTools": [
+        "read_file",
+        "write_file",
+        "edit_file",
+        "run_command",
+        "ask_question"
+      ],
+      "path": "skills/setup/SKILL.md",
+      "scripts": [],
+      "version": "1.0.0"
+    },
+    "team": {
+      "allowedTools": [
+        "read_file",
+        "write_file",
+        "edit_file",
+        "run_command",
+        "ask_question"
+      ],
+      "path": "skills/team/SKILL.md",
+      "scripts": [],
+      "version": "1.0.0"
+    }
+  },
+  "support": {
+    "bestEffort": [
+      "Gemini CLI",
+      "other Markdown-compatible agent tools"
+    ],
+    "official": [
+      "Google Antigravity"
+    ],
+    "portableFormat": true,
+    "primary": "Google Antigravity"
+  },
+  "workflows": {}
+}

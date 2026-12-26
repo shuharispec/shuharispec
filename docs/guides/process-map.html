@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShuhariSpec Process Quick-Reference Map (app profile)</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #0B1120;
+      --surface: #111827;
+      --surface-2: #162033;
+      --surface-3: #1B2840;
+      --border: #1E293B;
+      --border-strong: #334155;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --sky: #38BDF8;
+      --teal: #14B8A6;
+      --blue: #3B82F6;
+      --amber: #F59E0B;
+      --orange: #EA580C;
+      --emerald: #10B981;
+      --red: #EF4444;
+      --rail-emerald-bg: rgba(16, 185, 129, 0.14);
+      --rail-sky-bg: rgba(56, 189, 248, 0.14);
+      --rail-blue-bg: rgba(59, 130, 246, 0.16);
+      --rail-amber-bg: rgba(245, 158, 11, 0.14);
+      --code-bg: #0F172A;
+      --shadow: 0 10px 26px rgba(2, 6, 23, 0.45);
+    }
+    [data-theme="light"] {
+      --bg: #F1F5F9;
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --surface-3: #E2E8F0;
+      --border: #CBD5E1;
+      --border-strong: #94A3B8;
+      --text: #0F172A;
+      --muted: #475569;
+      --sky: #0369A1;
+      --teal: #0F766E;
+      --blue: #1D4ED8;
+      --amber: #B45309;
+      --orange: #C2410C;
+      --emerald: #047857;
+      --red: #B91C1C;
+      --rail-emerald-bg: rgba(4, 120, 87, 0.1);
+      --rail-sky-bg: rgba(3, 105, 161, 0.1);
+      --rail-blue-bg: rgba(29, 78, 216, 0.1);
+      --rail-amber-bg: rgba(180, 83, 9, 0.1);
+      --code-bg: #F8FAFC;
+      --shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 20px 20px 56px;
+    }
+    .wrap { max-width: 1680px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 22px; font-weight: 750; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .profile-pill {
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { border-color: var(--sky); background: var(--surface-2); }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .legend-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    .legend-desc { color: var(--muted); font-size: 11.5px; max-width: 260px; }
+    .role-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .role-btn {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .role-btn:hover { color: var(--text); border-color: var(--sky); }
+    .role-btn.active {
+      background: var(--blue);
+      color: #FFFFFF;
+      border-color: var(--blue);
+    }
+
+    .rules-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .rule-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--sky);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .rule-card strong { font-size: 12px; color: var(--text); }
+    .rule-card span { color: var(--muted); }
+
+    .board-scroll { overflow-x: auto; padding-bottom: 8px; }
+    .board-inner { min-width: 1240px; display: flex; flex-direction: column; gap: 16px; }
+
+    .lane-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .lane-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .lane-title {
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--sky);
+    }
+    .lane-hint { font-size: 11.5px; color: var(--muted); }
+
+    .six-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(190px, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .stage-col, .io-col, .git-col {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+    }
+    .dimmed { opacity: 0.26; }
+    .accent-sky { border-top: 3px solid var(--sky); }
+    .accent-teal { border-top: 3px solid var(--teal); }
+    .accent-blue { border-top: 3px solid var(--blue); }
+    .accent-amber { border-top: 3px solid var(--amber); }
+    .accent-emerald { border-top: 3px solid var(--emerald); }
+
+    .stage-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .stage-num {
+      width: 21px;
+      height: 21px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stage-title-row h3 { margin: 0; font-size: 13.5px; font-weight: 700; flex: 1; }
+    .zone-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    .kanban-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .k-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+    .k-queue { background: rgba(148, 163, 184, 0.12); color: var(--muted); }
+    .k-active { background: rgba(56, 189, 248, 0.16); color: var(--sky); border-color: rgba(56, 189, 248, 0.35); }
+    .k-handoff { background: rgba(245, 158, 11, 0.15); color: var(--amber); border-color: rgba(245, 158, 11, 0.35); }
+    .k-done { background: rgba(16, 185, 129, 0.18); color: var(--emerald); border-color: rgba(16, 185, 129, 0.4); }
+
+    .role-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .role-chip {
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--code-bg);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .group-label {
+      font-size: 10px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .cmd-group { display: flex; flex-direction: column; gap: 5px; }
+    .cmd-card {
+      width: 100%;
+      text-align: left;
+      background: var(--code-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .cmd-card:hover { border-color: var(--sky); transform: translateY(-1px); }
+    .cmd-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .cmd-card code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sky);
+    }
+    .cmd-desc { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+
+    .comp-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .cmd-pill {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 7px;
+      cursor: pointer;
+      font-size: 10.5px;
+    }
+    .cmd-pill:hover { border-color: var(--teal); }
+    .cmd-pill code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--text);
+    }
+    .hide-comp .comp-group { display: none; }
+
+    .trig-badge, .trig-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-weight: 750;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .trig-badge { padding: 2px 8px; font-size: 10.5px; }
+    .trig-mini { padding: 1px 6px; font-size: 9px; letter-spacing: 0.02em; }
+    .trig-auto { background: rgba(56, 189, 248, 0.15); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .trig-ci { background: rgba(16, 185, 129, 0.16); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.38); }
+    .trig-ok { background: rgba(245, 158, 11, 0.16); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.4); }
+
+    .io-box { display: flex; flex-direction: column; gap: 5px; }
+    .io-arrow { text-align: center; font-size: 14px; font-weight: 800; color: var(--muted); line-height: 1; }
+    .art-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 11px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 7px;
+    }
+    .art-tag {
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .art-slate { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
+    .art-sky { background: rgba(56, 189, 248, 0.16); color: var(--sky); }
+    .art-teal { background: rgba(20, 184, 166, 0.16); color: var(--teal); }
+    .art-blue { background: rgba(59, 130, 246, 0.18); color: var(--blue); }
+    .art-amber { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .art-emerald { background: rgba(16, 185, 129, 0.18); color: var(--emerald); }
+    .art-red { background: rgba(239, 68, 68, 0.18); color: var(--red); }
+
+    .metro-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 6px;
+      margin-bottom: 10px;
+    }
+    .metro-svg { width: 100%; height: auto; display: block; }
+
+    .git-branch code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 750;
+      color: var(--emerald);
+    }
+    .git-refs {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .git-life {
+      margin: 6px 0 0;
+      font-size: 10.5px;
+      color: var(--muted);
+      background: var(--code-bg);
+      border-left: 2px solid var(--border-strong);
+      padding: 5px 7px;
+      border-radius: 4px;
+    }
+    .git-events {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .git-ev {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ev-text { display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; }
+    .ev-text strong { color: var(--text); font-weight: 650; }
+    .ev-text span { color: var(--muted); }
+
+    details.bug-panel {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    details.bug-panel summary {
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 750;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.bug-panel summary::-webkit-details-marker { display: none; }
+    .bug-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .bug-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11.5px;
+    }
+    .bug-amber { border-top: 3px solid var(--amber); }
+    .bug-orange { border-top: 3px solid var(--orange); }
+    .bug-blue { border-top: 3px solid var(--blue); }
+    .bug-red { border-top: 3px solid var(--red); }
+    .bug-head { display: flex; align-items: center; gap: 8px; }
+    .bug-num {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-3);
+    }
+    .bug-head h4 { margin: 0; font-size: 13px; }
+    .bug-cmd { align-self: flex-start; }
+    .bug-row { color: var(--muted); }
+    .bug-row strong { color: var(--text); }
+    .bug-row code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--sky);
+    }
+
+    footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    footer code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--emerald);
+      color: #052E16;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 9px 14px;
+      border-radius: 9px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    @media print {
+      body { padding: 8px; }
+      .top-actions, .role-bar { display: none; }
+      .board-inner { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <header>
+      <div>
+        <h1>ShuhariSpec Process Quick-Reference Map</h1>
+        <div class="subtitle">App Profile (dev + main = Staging + SemVer Tags) · 17 Kanban Stages · Symmetric AI Loop (start -&gt; check -&gt; finish)</div>
+      </div>
+      <div class="top-actions">
+        <span class="profile-pill">Profile: app</span>
+        <a class="btn" href="process-quick-reference.md">Markdown / Mermaid</a>
+        <a class="btn" href="role-command-quick-reference.md">Role Cheat Sheet</a>
+        <button class="btn" id="toggle-comp" type="button">Hide Complementary</button>
+        <button class="btn" id="toggle-theme" type="button">Light Mode</button>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="Legend and role filter">
+      <div class="legend-bar"><div class="legend-item"><span class="trig-badge trig-auto">⚡ AUTO LOCAL</span><span class="legend-desc">Runs immediately in chat or local repo (briefing, self-review, local branch cut, board pull).</span></div><div class="legend-item"><span class="trig-badge trig-ci">🤖 CI AUTO</span><span class="legend-desc">Triggered automatically by .gitlab-ci.yml on branch push, MR merge, or SemVer tag push.</span></div><div class="legend-item"><span class="trig-badge trig-ok">✋ 1 OK GATE</span><span class="legend-desc">Previews exact remote Git/GitLab commands (commit, push, MR, merge, tag, note) and waits for 1 explicit user OK.</span></div></div>
+      <div class="role-bar" role="group" aria-label="Filter stages by role"><button class="role-btn active" data-role="ALL" type="button">All Roles</button><button class="role-btn" data-role="Business" type="button">Business</button><button class="role-btn" data-role="PO" type="button">PO</button><button class="role-btn" data-role="UX" type="button">UX</button><button class="role-btn" data-role="Tech Lead" type="button">Tech Lead</button><button class="role-btn" data-role="Dev" type="button">Dev</button><button class="role-btn" data-role="QA" type="button">QA</button><button class="role-btn" data-role="SM" type="button">SM</button><button class="role-btn" data-role="DevOps" type="button">DevOps</button></div>
+    </section>
+
+    <section class="rules-strip" aria-label="Core invariants"><div class="rule-card"><strong>Upstream Read-Only Photo</strong><span>Never edit docs/features/ in Discovery, Refinement, or Prototype. Write Deltas only; consolidate on the delivery branch via /refin sync during /dev finish.</span></div><div class="rule-card"><strong>Clean Branch Origin</strong><span>Always cut feature/*, fix/*, and chore/* from clean main (never from dev). Pre-release QA bugs cut from feature/&lt;parent&gt;; emergency hotfixes cut from latest vX.Y.Z tag.</span></div><div class="rule-card"><strong>Keep feature/* Alive in QA</strong><span>Merging feature/* -&gt; dev deploys to Dev/QA while keeping feature/* alive so /release staging selectively promotes only Done branches to main.</span></div><div class="rule-card"><strong>Refs #&lt;id&gt; (Never Closes)</strong><span>Always reference issues with Refs #&lt;id&gt; in MRs so GitLab never closes cards prematurely before the Production SemVer tag (vX.Y.Z).</span></div><div class="rule-card"><strong>Role-Gated Direct Stage Chaining</strong><span>Invoking a downstream command (/proto start, /dev start, /qa start, /release ...) automatically chains intermediate stages via stage_chain.py only if you hold all intermediate roles in .agents/team-map.json, keeping /estimates, /verify, /refin sync, KPI anchors, and 1 OK Gate intact.</span></div></section>
+
+    <main class="board-scroll">
+      <div class="board-inner">
+        <section class="lane-section">
+          <div class="lane-header">
+            <span class="lane-title">Lane 1 · Process Stages, Kanban States &amp; Commands</span>
+            <span class="lane-hint">Click any command pill to copy to clipboard</span>
+          </div>
+          <div class="six-grid"><article class="stage-col accent-sky" data-roles="Business,PO"><div class="stage-head"><div class="stage-title-row"><span class="stage-num">1</span><h3>Discovery</h3><span class="zone-tag">Upstream</span></div><div class="kanban-strip"><span class="k-pill k-queue">Open</span><span class="k-pill k-queue">RefinBacklog</span></div><div class="role-strip"><span class="role-chip">Business</span><span class="role-chip">PO</span></div></div><div class="cmd-group"><div class="group-label">Essential Commands</div><button type="button" class="cmd-card cmd-essential" data-copy="/idea start &lt;topic&gt;" title="Click to copy command"><div class="cmd-top"><code>/idea start &lt;topic&gt;</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Scan docs/features/ (read-only) + open board items; output problem brief &amp; Socratic questions.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/idea capture" title="Click to copy command"><div class="cmd-top"><code>/idea capture</code><span class="trig-mini trig-ok">✋ 1 OK GATE</span></div><div class="cmd-desc">Draft &amp; create Open or RefinBacklog issue with [PO] prioritization handoff note.</div></button></div><div class="cmd-group comp-group"><div class="group-label">Complementary Commands</div><div class="comp-pills"><button type="button" class="cmd-pill" data-copy="/brainstorm &lt;topic&gt;" title="Explore architectural &amp; product options with trade-offs."><code>/brainstorm &lt;topic&gt;</code></button><button type="button" class="cmd-pill" data-copy="/photo --env prod" title="Inspect live production behavior before scoping new work."><code>/photo --env prod</code></button><button type="button" class="cmd-pill" data-copy="/flow board" title="Review current Kanban WIP and overlapping items."><code>/flow board</code></button></div></div></article><article class="stage-col accent-sky" data-roles="PO,Tech Lead"><div class="stage-head"><div class="stage-title-row"><span class="stage-num">2</span><h3>Refinement</h3><span class="zone-tag">Upstream</span></div><div class="kanban-strip"><span class="k-pill k-active">Refin</span><span class="k-pill k-queue">ProtBacklog</span></div><div class="role-strip"><span class="role-chip">PO</span><span class="role-chip">Tech Lead</span></div></div><div class="cmd-group"><div class="group-label">Essential Commands</div><button type="button" class="cmd-card cmd-essential" data-copy="/refin start &lt;id&gt;" title="Click to copy command"><div class="cmd-top"><code>/refin start &lt;id&gt;</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Move RefinBacklog -&gt; Refin, cut refin/&lt;id&gt;-* from main, output delta brief &amp; open questions.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/refin plan" title="Click to copy command"><div class="cmd-top"><code>/refin plan</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Author INVEST/BDD User Stories (Delta) + optional transient docs/specs/issue-&lt;id&gt;.md.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/refin check" title="Click to copy command"><div class="cmd-top"><code>/refin check</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Audit INVEST, Gherkin coverage, needs-prototype flag, and zero docs/features/ edits.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/refin finish &lt;id&gt;" title="Click to copy command"><div class="cmd-top"><code>/refin finish &lt;id&gt;</code><span class="trig-mini trig-ok">✋ 1 OK GATE</span></div><div class="cmd-desc">Update issue, push refin/*, open MR -&gt; main (Refs #&lt;id&gt;), and post [Refin] handoff note.</div></button></div><div class="cmd-group comp-group"><div class="group-label">Complementary Commands</div><div class="comp-pills"><button type="button" class="cmd-pill" data-copy="/photo [domain]" title="Inspect current domain Living Photo without switching branches."><code>/photo [domain]</code></button><button type="button" class="cmd-pill" data-copy="/brainstorm" title="Resolve technical/contract trade-offs with Tech Lead."><code>/brainstorm</code></button><button type="button" class="cmd-pill" data-copy="/flow board" title="Spot concurrent deltas touching the same domain."><code>/flow board</code></button></div></div></article><article class="stage-col accent-teal" data-roles="UX,PO,Dev"><div class="stage-head"><div class="stage-title-row"><span class="stage-num">3</span><h3>Prototyping</h3><span class="zone-tag">Upstream</span></div><div class="kanban-strip"><span class="k-pill k-active">Prototype</span><span class="k-pill k-queue">DevBacklog</span></div><div class="role-strip"><span class="role-chip">UX</span><span class="role-chip">PO</span><span class="role-chip">Dev</span></div></div><div class="cmd-group"><div class="group-label">Essential Commands</div><button type="button" class="cmd-card cmd-essential" data-copy="/proto init" title="Click to copy command"><div class="cmd-top"><code>/proto init</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Bootstrap DESIGN.md, prototype-rules.md, and COMPONENTS.md (once per repo).</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/proto start &lt;id&gt;" title="Click to copy command"><div class="cmd-top"><code>/proto start &lt;id&gt;</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Move ProtBacklog -&gt; Prototype, cut proto/&lt;id&gt;-* from main, output UI &amp; 4-state matrix.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/proto build &lt;target&gt;" title="Click to copy command"><div class="cmd-top"><code>/proto build &lt;target&gt;</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Build mocked screens via /pro engine + MockStateService (filled/empty/loading/error).</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/proto check" title="Click to copy command"><div class="cmd-top"><code>/proto check</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Verify /pro Pre-Flight, 4-state coverage, build/typecheck, and zero docs/features/ edits.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/proto finish &lt;id&gt;" title="Click to copy command"><div class="cmd-top"><code>/proto finish &lt;id&gt;</code><span class="trig-mini trig-ok">✋ 1 OK GATE</span></div><div class="cmd-desc">Commit/push proto/*, open MR -&gt; main (Refs #&lt;id&gt;), and post [Proto] handoff note.</div></button></div><div class="cmd-group comp-group"><div class="group-label">Complementary Commands</div><div class="comp-pills"><button type="button" class="cmd-pill" data-copy="/preview" title="Start local preview for UX &amp; stakeholder walkthrough."><code>/preview</code></button><button type="button" class="cmd-pill" data-copy="/pro open" title="Open the Living Component Showcase."><code>/pro open</code></button><button type="button" class="cmd-pill" data-copy="/pro simplex" title="Author screens using optional Simplex DSL."><code>/pro simplex</code></button><button type="button" class="cmd-pill" data-copy="/pro navegacao" title="Inspect navigation graphs across prototype screens."><code>/pro navegacao</code></button></div></div></article><article class="stage-col accent-blue" data-roles="Dev,Tech Lead"><div class="stage-head"><div class="stage-title-row"><span class="stage-num">4</span><h3>Development</h3><span class="zone-tag">Downstream</span></div><div class="kanban-strip"><span class="k-pill k-active">Development</span><span class="k-pill k-queue">QABacklog</span></div><div class="role-strip"><span class="role-chip">Dev</span><span class="role-chip">Tech Lead</span></div></div><div class="cmd-group"><div class="group-label">Essential Commands</div><button type="button" class="cmd-card cmd-essential" data-copy="/dev start &lt;id&gt;" title="Click to copy command"><div class="cmd-top"><code>/dev start &lt;id&gt;</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Cut feature/&lt;id&gt;-* from clean main, move DevBacklog -&gt; Development, output micro-plan.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/dev check" title="Click to copy command"><div class="cmd-top"><code>/dev check</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Cross-check Gherkin vs diff, verify prototype mocks stripped, run /verify &amp; sync check.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/dev finish &lt;id&gt;" title="Click to copy command"><div class="cmd-top"><code>/dev finish &lt;id&gt;</code><span class="trig-mini trig-ok">✋ 1 OK GATE</span></div><div class="cmd-desc">Run /refin sync &lt;id&gt;, commit/push, open MR -&gt; dev (Refs #&lt;id&gt;), and post [Dev] note.</div></button></div><div class="cmd-group comp-group"><div class="group-label">Complementary Commands</div><div class="comp-pills"><button type="button" class="cmd-pill" data-copy="/refin sync &lt;id&gt;" title="Consolidate implemented delta into docs/features/ and remove transient spec."><code>/refin sync &lt;id&gt;</code></button><button type="button" class="cmd-pill" data-copy="/verify" title="Execute build, lint, typecheck, and automated test suite."><code>/verify</code></button><button type="button" class="cmd-pill" data-copy="/test" title="Generate or run unit, integration, and E2E tests."><code>/test</code></button><button type="button" class="cmd-pill" data-copy="/debug" title="Run 4-phase systematic root-cause debugging."><code>/debug</code></button><button type="button" class="cmd-pill" data-copy="/create / /enhance" title="Scaffold or evolve application modules."><code>/create / /enhance</code></button><button type="button" class="cmd-pill" data-copy="/remember" title="Persist architecture or convention decisions to memory."><code>/remember</code></button></div></div></article><article class="stage-col accent-amber" data-roles="QA,SM"><div class="stage-head"><div class="stage-title-row"><span class="stage-num">5</span><h3>QA Validation (Dev)</h3><span class="zone-tag">Downstream</span></div><div class="kanban-strip"><span class="k-pill k-active">QA</span><span class="k-pill k-handoff">Done</span></div><div class="role-strip"><span class="role-chip">QA</span><span class="role-chip">SM</span></div></div><div class="cmd-group"><div class="group-label">Essential Commands</div><button type="button" class="cmd-card cmd-essential" data-copy="/qa start &lt;id&gt;" title="Click to copy command"><div class="cmd-top"><code>/qa start &lt;id&gt;</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Move QABacklog -&gt; QA, read Dev Living Photo, and generate BDD &amp; regression script.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/qa check" title="Click to copy command"><div class="cmd-top"><code>/qa check</code><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span></div><div class="cmd-desc">Run E2E/automated checks and compile pass/fail matrix against Gherkin &amp; business rules.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/qa finish &lt;id&gt;" title="Click to copy command"><div class="cmd-top"><code>/qa finish &lt;id&gt;</code><span class="trig-mini trig-ok">✋ 1 OK GATE</span></div><div class="cmd-desc">Approve in Dev: QA -&gt; Done (+ [QA] note); or direct Closed for pre-release QA bug.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/qa reject &lt;id&gt;" title="Click to copy command"><div class="cmd-top"><code>/qa reject &lt;id&gt;</code><span class="trig-mini trig-ok">✋ 1 OK GATE</span></div><div class="cmd-desc">Open linked type:bug in Development and mark parent QA + Blocked.</div></button></div><div class="cmd-group comp-group"><div class="group-label">Complementary Commands</div><div class="comp-pills"><button type="button" class="cmd-pill" data-copy="/photo --env dev" title="Inspect exact functional photo deployed on origin/dev."><code>/photo --env dev</code></button><button type="button" class="cmd-pill" data-copy="/test" title="Execute Playwright E2E or automated regression tests."><code>/test</code></button><button type="button" class="cmd-pill" data-copy="/flow block / unblock" title="Manage Blocked impediments with [SM] notes."><code>/flow block / unblock</code></button><button type="button" class="cmd-pill" data-copy="/kpi --open" title="Inspect Cycle Time, Aging WIP, and Flow Efficiency."><code>/kpi --open</code></button></div></div></article><article class="stage-col accent-emerald" data-roles="DevOps,PO,Business,SM"><div class="stage-head"><div class="stage-title-row"><span class="stage-num">6</span><h3>Release Pipeline</h3><span class="zone-tag">Release Pipeline</span></div><div class="kanban-strip"><span class="k-pill k-queue">StagingBacklog</span><span class="k-pill k-active">StagingValidation</span><span class="k-pill k-handoff">StagingValidated</span><span class="k-pill k-queue">PreProdBacklog</span><span class="k-pill k-active">PreProdValidation</span><span class="k-pill k-handoff">PreProdValidated</span><span class="k-pill k-done">Closed</span></div><div class="role-strip"><span class="role-chip">DevOps</span><span class="role-chip">PO</span><span class="role-chip">Business</span><span class="role-chip">SM</span></div></div><div class="cmd-group"><div class="group-label">Essential Commands</div><button type="button" class="cmd-card cmd-essential" data-copy="/release staging &lt;ids&gt;" title="Click to copy command"><div class="cmd-top"><code>/release staging &lt;ids&gt;</code><span class="trig-mini trig-ok">✋ 1 OK GATE</span></div><div class="cmd-desc">Selectively merge ONLY Done feature/* -&gt; main, delete merged branches, sync main -&gt; dev.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/release validate staging|preprod" title="Click to copy command"><div class="cmd-top"><code>/release validate staging|preprod</code><span class="trig-mini trig-ok">✋ 1 OK GATE</span></div><div class="cmd-desc">Guide PO/Business homologation (approve or open fix-forward/revert bug).</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/release rc &lt;vX.Y.Z-rc.N&gt;" title="Click to copy command"><div class="cmd-top"><code>/release rc &lt;vX.Y.Z-rc.N&gt;</code><span class="trig-mini trig-ok">✋ 1 OK GATE</span></div><div class="cmd-desc">Cut Release Candidate tag on main from StagingValidated issues.</div></button><button type="button" class="cmd-card cmd-essential" data-copy="/release prod &lt;vX.Y.Z&gt;" title="Click to copy command"><div class="cmd-top"><code>/release prod &lt;vX.Y.Z&gt;</code><span class="trig-mini trig-ok">✋ 1 OK GATE</span></div><div class="cmd-desc">Run 5-Phase Safety Check, cut Production tag on main, and publish Release Notes.</div></button></div><div class="cmd-group comp-group"><div class="group-label">Complementary Commands</div><div class="comp-pills"><button type="button" class="cmd-pill" data-copy="/release hotfix &lt;id&gt;" title="Express Prod patch from latest vX.Y.Z tag + mandatory back-merge to main &amp; dev."><code>/release hotfix &lt;id&gt;</code></button><button type="button" class="cmd-pill" data-copy="/photo --diff prod..staging" title="Generate business-level functional diff for homologation &amp; release notes."><code>/photo --diff prod..staging</code></button><button type="button" class="cmd-pill" data-copy="/deploy check / rollback" title="Run pre-deploy safety checks or roll back to prior SemVer tag."><code>/deploy check / rollback</code></button><button type="button" class="cmd-pill" data-copy="/flow kpi" title="Refresh Lead Time, Throughput, and Release Time dashboard."><code>/flow kpi</code></button></div></div></article></div>
+        </section>
+
+        <section class="lane-section">
+          <div class="lane-header">
+            <span class="lane-title">Lane 2 · Artifacts Flow (Input → Output)</span>
+            <span class="lane-hint">Upstream stages keep docs/features/ read-only (PHOTO RO); Delivery syncs it via /refin sync</span>
+          </div>
+          <div class="six-grid"><article class="io-col accent-sky" data-roles="Business,PO"><div class="io-box"><div class="group-label">Inputs</div><div class="art-item"><span class="art-tag art-slate">IN</span><span>Business Idea / Stakeholder Need</span></div><div class="art-item"><span class="art-tag art-amber">PHOTO RO</span><span>docs/features/ (Read-Only Photo)</span></div><div class="art-item"><span class="art-tag art-slate">BOARD</span><span>Open GitLab Board Items</span></div></div><div class="io-arrow" aria-hidden="true">↓</div><div class="io-box io-out"><div class="group-label">Outputs</div><div class="art-item"><span class="art-tag art-sky">CHAT</span><span>Discovery Briefing (Chat)</span></div><div class="art-item"><span class="art-tag art-sky">ISSUE</span><span>GitLab Issue (Open or RefinBacklog)</span></div><div class="art-item"><span class="art-tag art-emerald">NOTE</span><span>[PO] Prioritization Note</span></div></div></article><article class="io-col accent-sky" data-roles="PO,Tech Lead"><div class="io-box"><div class="group-label">Inputs</div><div class="art-item"><span class="art-tag art-sky">ISSUE</span><span>GitLab Issue (RefinBacklog)</span></div><div class="art-item"><span class="art-tag art-amber">PHOTO RO</span><span>docs/features/ (Read-Only Photo)</span></div><div class="art-item"><span class="art-tag art-slate">BOARD</span><span>Open Concurrent Domain Issues</span></div></div><div class="io-arrow" aria-hidden="true">↓</div><div class="io-box io-out"><div class="group-label">Outputs</div><div class="art-item"><span class="art-tag art-sky">ISSUE</span><span>INVEST/BDD User Story (Delta)</span></div><div class="art-item"><span class="art-tag art-teal">DELTA SPEC</span><span>docs/specs/issue-&lt;id&gt;.md (Optional)</span></div><div class="art-item"><span class="art-tag art-emerald">NOTE</span><span>[Refin] Scope-Locked Note</span></div></div></article><article class="io-col accent-teal" data-roles="UX,PO,Dev"><div class="io-box"><div class="group-label">Inputs</div><div class="art-item"><span class="art-tag art-sky">ISSUE</span><span>Refined Story (needs-prototype: true)</span></div><div class="art-item"><span class="art-tag art-teal">DELTA SPEC</span><span>docs/specs/issue-&lt;id&gt;.md</span></div><div class="art-item"><span class="art-tag art-teal">DESIGN</span><span>DESIGN.md &amp; COMPONENTS.md</span></div></div><div class="io-arrow" aria-hidden="true">↓</div><div class="io-box io-out"><div class="group-label">Outputs</div><div class="art-item"><span class="art-tag art-teal">PROTOTYPE</span><span>docs/prototypes/issue-&lt;id&gt;/ &amp; Mock UI</span></div><div class="art-item"><span class="art-tag art-teal">DESIGN</span><span>Updated COMPONENTS.md &amp; Showcase</span></div><div class="art-item"><span class="art-tag art-emerald">NOTE</span><span>[Proto] Validated UX &amp; Contract Note</span></div></div></article><article class="io-col accent-blue" data-roles="Dev,Tech Lead"><div class="io-box"><div class="group-label">Inputs</div><div class="art-item"><span class="art-tag art-sky">ISSUE</span><span>Ready User Story (DevBacklog)</span></div><div class="art-item"><span class="art-tag art-amber">PHOTO RO</span><span>docs/features/ (Current Photo)</span></div><div class="art-item"><span class="art-tag art-teal">PROTOTYPE</span><span>Transient Spec &amp; Prototype Artifacts</span></div></div><div class="io-arrow" aria-hidden="true">↓</div><div class="io-box io-out"><div class="group-label">Outputs</div><div class="art-item"><span class="art-tag art-blue">CODE</span><span>Real API &amp; UI Code + Tests (Mocks Stripped)</span></div><div class="art-item"><span class="art-tag art-emerald">PHOTO SYNC</span><span>Synced docs/features/ (Living Photo Updated)</span></div><div class="art-item"><span class="art-tag art-blue">MR</span><span>MR -&gt; dev (Refs #&lt;id&gt;) + [Dev] Note</span></div></div></article><article class="io-col accent-amber" data-roles="QA,SM"><div class="io-box"><div class="group-label">Inputs</div><div class="art-item"><span class="art-tag art-emerald">ENV</span><span>Deployed Dev Environment (origin/dev)</span></div><div class="art-item"><span class="art-tag art-amber">PHOTO RO</span><span>Dev Living Photo (/photo --env dev)</span></div><div class="art-item"><span class="art-tag art-sky">ISSUE</span><span>Story BDD Criteria + [Dev] Handoff Note</span></div></div><div class="io-arrow" aria-hidden="true">↓</div><div class="io-box io-out"><div class="group-label">Outputs</div><div class="art-item"><span class="art-tag art-amber">QA</span><span>BDD Test Script &amp; Evidence Matrix</span></div><div class="art-item"><span class="art-tag art-emerald">NOTE</span><span>Approved Card (Done) + [QA] Note</span></div><div class="art-item"><span class="art-tag art-red">BUG</span><span>Or Linked type:bug + Parent Blocked</span></div></div></article><article class="io-col accent-emerald" data-roles="DevOps,PO,Business,SM"><div class="io-box"><div class="group-label">Inputs</div><div class="art-item"><span class="art-tag art-blue">CODE</span><span>Approved Done Branches (feature/*)</span></div><div class="art-item"><span class="art-tag art-amber">PHOTO RO</span><span>Functional Diff (/photo --diff prod..staging)</span></div><div class="art-item"><span class="art-tag art-emerald">NOTE</span><span>Homologation Sign-Off (PO / Business)</span></div></div><div class="io-arrow" aria-hidden="true">↓</div><div class="io-box io-out"><div class="group-label">Outputs</div><div class="art-item"><span class="art-tag art-emerald">ENV</span><span>Staging Build (main) + Synced dev</span></div><div class="art-item"><span class="art-tag art-emerald">TAG</span><span>Immutable SemVer Tags (rc.N -&gt; vX.Y.Z)</span></div><div class="art-item"><span class="art-tag art-emerald">RELEASE</span><span>Release Notes + Closed Issues</span></div></div></article></div>
+        </section>
+
+        <section class="lane-section">
+          <div class="lane-header">
+            <span class="lane-title">Lane 3 · Git Branches &amp; Auto Commit / Merge / CI Points (app Profile)</span>
+            <span class="lane-hint">feature/* cuts from clean main, stays alive in Dev/QA, and promotes selectively to main</span>
+          </div>
+          <div class="metro-box"><svg class="metro-svg" viewBox="0 0 1240 285" role="img" aria-label="Git branch topology and automatic commit, merge, CI, and 1-OK gate points for the app profile">
+  <defs>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--emerald)" />
+    </marker>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--sky)" />
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--teal)" />
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--blue)" />
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)" />
+    </marker>
+  </defs>
+
+  <!-- Subtle column guides matching the 6 stages -->
+  <g class="metro-guides" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4">
+    <line x1="200" y1="10" x2="200" y2="275" />
+    <line x1="400" y1="10" x2="400" y2="275" />
+    <line x1="600" y1="10" x2="600" y2="275" />
+    <line x1="800" y1="10" x2="800" y2="275" />
+    <line x1="1000" y1="10" x2="1000" y2="275" />
+  </g>
+
+  <!-- Track Labels (Left Rail) -->
+  <g font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <rect x="8" y="41" width="124" height="22" rx="6" fill="var(--rail-emerald-bg)" stroke="var(--emerald)" stroke-opacity="0.5" />
+    <text x="15" y="56" fill="var(--emerald)">main (Staging)</text>
+
+    <rect x="8" y="103" width="124" height="22" rx="6" fill="var(--rail-sky-bg)" stroke="var(--sky)" stroke-opacity="0.5" />
+    <text x="15" y="118" fill="var(--sky)">refin/* · proto/*</text>
+
+    <rect x="8" y="165" width="124" height="22" rx="6" fill="var(--rail-blue-bg)" stroke="var(--blue)" stroke-opacity="0.5" />
+    <text x="15" y="180" fill="var(--blue)">feature/* (alive)</text>
+
+    <rect x="8" y="227" width="124" height="22" rx="6" fill="var(--rail-amber-bg)" stroke="var(--amber)" stroke-opacity="0.5" />
+    <text x="15" y="242" fill="var(--amber)">dev (QA Env)</text>
+  </g>
+
+  <!-- Base horizontal rails -->
+  <line x1="140" y1="52" x2="1216" y2="52" stroke="var(--emerald)" stroke-width="3.5" stroke-linecap="round" />
+  <line x1="140" y1="238" x2="1216" y2="238" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-opacity="0.88" />
+
+  <!-- Stage 1: Discovery (Board only) -->
+  <g>
+    <circle cx="168" cy="52" r="6" fill="var(--surface)" stroke="var(--emerald)" stroke-width="2.5" />
+    <text x="168" y="32" text-anchor="middle" font-size="10" font-weight="600" fill="var(--muted)">Board only</text>
+  </g>
+
+  <!-- Stage 2: refin/<id>-* cut from main -> merge to main -->
+  <path d="M 218 52 C 234 52, 234 114, 250 114 L 334 114 C 352 114, 352 52, 370 52" fill="none" stroke="var(--sky)" stroke-width="2.8" marker-end="url(#arr-sky)" />
+  <circle cx="250" cy="114" r="6.5" fill="var(--sky)" stroke="var(--code-bg)" stroke-width="2" />
+  <circle cx="332" cy="114" r="6.5" fill="var(--sky)" stroke="var(--code-bg)" stroke-width="2" />
+  <circle cx="374" cy="52" r="6.5" fill="var(--emerald)" stroke="var(--code-bg)" stroke-width="2" />
+  <text x="292" y="98" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--sky)">refin/&lt;id&gt;-*</text>
+  <text x="250" y="135" text-anchor="middle" font-size="10" font-weight="600" fill="var(--muted)">⚡ cut</text>
+  <text x="332" y="135" text-anchor="middle" font-size="10" font-weight="700" fill="var(--amber)">✋ MR</text>
+  <text x="374" y="32" text-anchor="middle" font-size="10" font-weight="700" fill="var(--emerald)">🤖 merge</text>
+
+  <!-- Stage 3: proto/<id>-* cut from main -> merge to main -->
+  <path d="M 418 52 C 434 52, 434 114, 450 114 L 534 114 C 552 114, 552 52, 570 52" fill="none" stroke="var(--teal)" stroke-width="2.8" marker-end="url(#arr-teal)" />
+  <circle cx="450" cy="114" r="6.5" fill="var(--teal)" stroke="var(--code-bg)" stroke-width="2" />
+  <circle cx="532" cy="114" r="6.5" fill="var(--teal)" stroke="var(--code-bg)" stroke-width="2" />
+  <circle cx="574" cy="52" r="6.5" fill="var(--emerald)" stroke="var(--code-bg)" stroke-width="2" />
+  <text x="492" y="98" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--teal)">proto/&lt;id&gt;-*</text>
+  <text x="450" y="135" text-anchor="middle" font-size="10" font-weight="600" fill="var(--muted)">⚡ cut</text>
+  <text x="532" y="135" text-anchor="middle" font-size="10" font-weight="700" fill="var(--amber)">✋ MR</text>
+  <text x="574" y="32" text-anchor="middle" font-size="10" font-weight="700" fill="var(--emerald)">🤖 merge</text>
+
+  <!-- Stage 4 & 5: feature/<id>-* cut from clean main, merges to dev (KEPT ALIVE!), then selectively merges to main in Stage 6 -->
+  <path d="M 608 52 C 624 52, 624 176, 644 176 L 976 176 C 998 176, 998 52, 1018 52" fill="none" stroke="var(--blue)" stroke-width="3.2" marker-end="url(#arr-blue)" />
+  <!-- Merge feature/* -> dev at end of Stage 4 -->
+  <path d="M 764 176 C 784 176, 784 238, 800 238" fill="none" stroke="var(--amber)" stroke-width="2.6" marker-end="url(#arr-amber)" />
+
+  <circle cx="648" cy="176" r="7" fill="var(--blue)" stroke="var(--code-bg)" stroke-width="2" />
+  <circle cx="734" cy="176" r="7" fill="var(--blue)" stroke="var(--code-bg)" stroke-width="2" />
+  <circle cx="804" cy="238" r="7" fill="var(--amber)" stroke="var(--code-bg)" stroke-width="2" />
+  <circle cx="932" cy="238" r="7" fill="var(--amber)" stroke="var(--code-bg)" stroke-width="2" />
+  <circle cx="920" cy="176" r="6.5" fill="var(--blue)" stroke="var(--code-bg)" stroke-width="2" />
+
+  <text x="724" y="158" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--blue)">feature/&lt;id&gt;-* (from main)</text>
+  <text x="648" y="200" text-anchor="middle" font-size="10" font-weight="600" fill="var(--muted)">⚡ cut</text>
+  <text x="722" y="200" text-anchor="middle" font-size="10" font-weight="700" fill="var(--amber)">✋ /refin sync + MR</text>
+  <text x="788" y="264" text-anchor="middle" font-size="10" font-weight="700" fill="var(--amber)">🤖 deploy:dev → QABacklog</text>
+  <text x="905" y="158" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--blue)">Kept ALIVE during QA</text>
+  <text x="936" y="264" text-anchor="middle" font-size="10" font-weight="700" fill="var(--emerald)">✋ /qa finish → Done</text>
+
+  <!-- Stage 6: Selective Merge -> main, sync main -> dev, Tags rc & prod -->
+  <circle cx="1022" cy="52" r="7.5" fill="var(--emerald)" stroke="var(--code-bg)" stroke-width="2" />
+  <path d="M 1022 61 C 1022 142, 1044 156, 1044 228" fill="none" stroke="var(--emerald)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-emerald)" />
+  <text x="1024" y="22" text-anchor="middle" font-size="10" font-weight="700" fill="var(--emerald)">✋🤖 Staging</text>
+  <text x="1024" y="35" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--muted)">(delete branch)</text>
+  <text x="1076" y="264" text-anchor="middle" font-size="10" font-weight="700" fill="var(--emerald)">sync main → dev</text>
+
+  <!-- RC Tag Diamond -->
+  <polygon points="1110,42 1120,52 1110,62 1100,52" fill="var(--sky)" stroke="var(--code-bg)" stroke-width="2" />
+  <text x="1110" y="82" text-anchor="middle" font-size="10" font-weight="700" fill="var(--sky)">vX.Y.Z-rc.N</text>
+  <text x="1110" y="96" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--muted)">✋🤖 PreProd</text>
+
+  <!-- Prod Tag Diamond -->
+  <polygon points="1192,42 1202,52 1192,62 1182,52" fill="var(--emerald)" stroke="var(--code-bg)" stroke-width="2" />
+  <text x="1192" y="22" text-anchor="middle" font-size="10" font-weight="700" fill="var(--emerald)">vX.Y.Z</text>
+  <text x="1192" y="35" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--emerald)">✋🤖 Prod</text>
+  <text x="1192" y="82" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--emerald)">Closed</text>
+</svg></div>
+          <div class="six-grid"><article class="git-col accent-sky" data-roles="Business,PO"><div class="git-meta"><div class="git-branch"><code>None (board only)</code></div><div class="git-refs"><span><strong>From:</strong> —</span><span><strong>To:</strong> —</span></div><p class="git-life">No Git branch or commit created; docs/features/ remains untouched.</p></div><ul class="git-events"><li class="git-ev"><span class="trig-mini trig-ok">✋ 1 OK GATE</span><div class="ev-text"><strong>Create issue (glab issue create)</strong><span>Publishes card in Open or RefinBacklog with type:* and prio:*</span></div></li></ul></article><article class="git-col accent-sky" data-roles="PO,Tech Lead"><div class="git-meta"><div class="git-branch"><code>refin/&lt;id&gt;-&lt;slug&gt;</code></div><div class="git-refs"><span><strong>From:</strong> main</span><span><strong>To:</strong> main (+ sync dev)</span></div><p class="git-life">Deleted after merge to main; docs/features/ is never modified in Refinement.</p></div><ul class="git-events"><li class="git-ev"><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span><div class="ev-text"><strong>Cut refin/&lt;id&gt;-* from main</strong><span>Swaps card RefinBacklog -&gt; Refin</span></div></li><li class="git-ev"><span class="trig-mini trig-ci">🤖 CI AUTO</span><div class="ev-text"><strong>Push refin/&lt;id&gt;-*</strong><span>sync_kanban.py ensures Refin stage</span></div></li><li class="git-ev"><span class="trig-mini trig-ok">✋ 1 OK GATE</span><div class="ev-text"><strong>Commit, push &amp; MR -&gt; main (Refs #&lt;id&gt;)</strong><span>Publishes transient spec &amp; locks scope</span></div></li><li class="git-ev"><span class="trig-mini trig-ci">🤖 CI AUTO</span><div class="ev-text"><strong>Merge refin/* -&gt; main (+ sync dev)</strong><span>Moves Refin -&gt; ProtBacklog (UI) or DevBacklog; deletes branch</span></div></li></ul></article><article class="git-col accent-teal" data-roles="UX,PO,Dev"><div class="git-meta"><div class="git-branch"><code>proto/&lt;id&gt;-&lt;slug&gt;</code></div><div class="git-refs"><span><strong>From:</strong> main</span><span><strong>To:</strong> main (+ sync dev)</span></div><p class="git-life">Deleted after merge to main; MockStateService is later stripped before QABacklog.</p></div><ul class="git-events"><li class="git-ev"><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span><div class="ev-text"><strong>Cut proto/&lt;id&gt;-* from main</strong><span>Swaps card ProtBacklog -&gt; Prototype</span></div></li><li class="git-ev"><span class="trig-mini trig-ci">🤖 CI AUTO</span><div class="ev-text"><strong>Push proto/&lt;id&gt;-*</strong><span>sync_kanban.py ensures Prototype stage</span></div></li><li class="git-ev"><span class="trig-mini trig-ok">✋ 1 OK GATE</span><div class="ev-text"><strong>Commit, push &amp; MR -&gt; main (Refs #&lt;id&gt;)</strong><span>Validates UI fields, states &amp; contracts before backend API</span></div></li><li class="git-ev"><span class="trig-mini trig-ci">🤖 CI AUTO</span><div class="ev-text"><strong>Merge proto/* -&gt; main (+ sync dev)</strong><span>Moves Prototype -&gt; DevBacklog; deletes branch</span></div></li></ul></article><article class="git-col accent-blue" data-roles="Dev,Tech Lead"><div class="git-meta"><div class="git-branch"><code>feature/&lt;id&gt;-&lt;slug&gt;</code></div><div class="git-refs"><span><strong>From:</strong> main (NEVER dev)</span><span><strong>To:</strong> dev (KEEP feature/* alive)</span></div><p class="git-life">Merged into dev for QA while kept ALIVE so /release staging selectively merges only Done items to main.</p></div><ul class="git-events"><li class="git-ev"><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span><div class="ev-text"><strong>Cut feature/&lt;id&gt;-* from clean main</strong><span>Swaps card DevBacklog -&gt; Development</span></div></li><li class="git-ev"><span class="trig-mini trig-ci">🤖 CI AUTO</span><div class="ev-text"><strong>Push feature/&lt;id&gt;-*</strong><span>sync_kanban.py ensures Development stage</span></div></li><li class="git-ev"><span class="trig-mini trig-ok">✋ 1 OK GATE</span><div class="ev-text"><strong>/refin sync, commit, push &amp; MR -&gt; dev (Refs #&lt;id&gt;)</strong><span>Bundles code + updated docs/features/ atomically for review</span></div></li><li class="git-ev"><span class="trig-mini trig-ci">🤖 CI AUTO</span><div class="ev-text"><strong>Merge feature/* -&gt; dev (deploy:dev)</strong><span>Moves Development -&gt; QABacklog; KEEPS feature/* branch alive</span></div></li></ul></article><article class="git-col accent-amber" data-roles="QA,SM"><div class="git-meta"><div class="git-branch"><code>origin/dev (validated)</code></div><div class="git-refs"><span><strong>From:</strong> feature/&lt;id&gt;-* (alive)</span><span><strong>To:</strong> Awaiting /release staging</span></div><p class="git-life">No branch merge on pass; pre-release QA bugs cut fix/&lt;bug&gt; off feature/&lt;id&gt;-* and re-integrate into dev.</p></div><ul class="git-events"><li class="git-ev"><span class="trig-mini trig-auto">⚡ AUTO LOCAL</span><div class="ev-text"><strong>Pull QABacklog -&gt; QA</strong><span>Starts Dev validation against origin/dev</span></div></li><li class="git-ev"><span class="trig-mini trig-ok">✋ 1 OK GATE</span><div class="ev-text"><strong>Approve QA -&gt; Done (or Reject -&gt; type:bug)</strong><span>Marks feature/&lt;id&gt;-* eligible for selective promotion to main</span></div></li></ul></article><article class="git-col accent-emerald" data-roles="DevOps,PO,Business,SM"><div class="git-meta"><div class="git-branch"><code>main + SemVer tags</code></div><div class="git-refs"><span><strong>From:</strong> Done feature/* -&gt; main</span><span><strong>To:</strong> vX.Y.Z-rc.N -&gt; vX.Y.Z</span></div><p class="git-life">Deletes promoted feature/* branches, syncs main -&gt; dev, and drives PreProd/Prod via immutable SemVer tags.</p></div><ul class="git-events"><li class="git-ev"><span class="trig-mini trig-ok">✋ 1 OK GATE</span><div class="ev-text"><strong>Selective merge Done feature/* -&gt; main + sync main -&gt; dev</strong><span>Deletes feature/* and prevents unapproved dev work from leaking to Staging</span></div></li><li class="git-ev"><span class="trig-mini trig-ci">🤖 CI AUTO</span><div class="ev-text"><strong>Push main (deploy:staging)</strong><span>sync_kanban.py moves Done -&gt; StagingBacklog</span></div></li><li class="git-ev"><span class="trig-mini trig-ci">🤖 CI AUTO</span><div class="ev-text"><strong>Push tag vX.Y.Z-rc.N (deploy:preprod)</strong><span>After 1 OK tag push, sync_kanban.py moves StagingValidated -&gt; PreProdBacklog</span></div></li><li class="git-ev"><span class="trig-mini trig-ci">🤖 CI AUTO</span><div class="ev-text"><strong>Push tag vX.Y.Z (deploy:prod)</strong><span>After 1 OK tag push, sync_kanban.py closes PreProdValidated -&gt; Closed</span></div></li></ul></article></div>
+        </section>
+      </div>
+    </main>
+
+    <details class="bug-panel" open>
+      <summary>
+        <span>The 4 Bug &amp; Hotfix Paths (app Profile Exceptions)</span>
+        <span class="lane-hint">Click to collapse / expand</span>
+      </summary>
+      <div class="bug-grid"><article class="bug-card bug-amber"><div class="bug-head"><span class="bug-num">#1</span><h4>QA Pre-Release Bug (Dev)</h4></div><button type="button" class="cmd-pill bug-cmd" data-copy="/qa reject &lt;parent&gt;" title="Click to copy trigger"><code>/qa reject &lt;parent&gt;</code></button><div class="bug-row"><strong>Cut from:</strong> <code>feature/&lt;parent&gt;-*</code></div><div class="bug-row"><strong>Branch:</strong> <code>fix/&lt;bug&gt;-&lt;slug&gt;</code></div><div class="bug-row"><strong>Merge:</strong> fix/&lt;bug&gt; -&gt; feature/&lt;parent&gt; -&gt; dev (Refs #&lt;bug&gt;)</div><div class="bug-row"><strong>Kanban:</strong> Parent stays QA + Blocked; on approved retest, /qa finish &lt;bug&gt; closes bug directly (Closed, excluded from release notes) and unblocks parent.</div></article><article class="bug-card bug-orange"><div class="bug-head"><span class="bug-num">#2</span><h4>Staging / PreProd Bug</h4></div><button type="button" class="cmd-pill bug-cmd" data-copy="/release validate staging|preprod" title="Click to copy trigger"><code>/release validate staging|preprod</code></button><div class="bug-row"><strong>Cut from:</strong> <code>main</code></div><div class="bug-row"><strong>Branch:</strong> <code>fix/&lt;bug&gt;-&lt;slug&gt;</code></div><div class="bug-row"><strong>Merge:</strong> Fix-forward -&gt; main (+ sync dev), or git revert to hold feature; cut vX.Y.Z-rc.(N+1) if in PreProd</div><div class="bug-row"><strong>Kanban:</strong> Parent stays StagingValidation / PreProdValidation + Blocked until fix validates.</div></article><article class="bug-card bug-blue"><div class="bug-head"><span class="bug-num">#3</span><h4>Normal Production Bug</h4></div><button type="button" class="cmd-pill bug-cmd" data-copy="/dev start &lt;bug&gt;" title="Click to copy trigger"><code>/dev start &lt;bug&gt;</code></button><div class="bug-row"><strong>Cut from:</strong> <code>main</code></div><div class="bug-row"><strong>Branch:</strong> <code>fix/&lt;bug&gt;-&lt;slug&gt;</code></div><div class="bug-row"><strong>Merge:</strong> Full app flow: dev (QA) -&gt; main (Staging) -&gt; vX.Y.Z-rc.N -&gt; vX.Y.Z</div><div class="bug-row"><strong>Kanban:</strong> Independent type:bug traversing Development -&gt; QABacklog -&gt; QA -&gt; Done -&gt; Staging -&gt; PreProd -&gt; Closed; included in release notes.</div></article><article class="bug-card bug-red"><div class="bug-head"><span class="bug-num">#4</span><h4>Emergency Production Hotfix</h4></div><button type="button" class="cmd-pill bug-cmd" data-copy="/release hotfix &lt;id&gt;" title="Click to copy trigger"><code>/release hotfix &lt;id&gt;</code></button><div class="bug-row"><strong>Cut from:</strong> <code>Latest stable tag vX.Y.Z</code></div><div class="bug-row"><strong>Branch:</strong> <code>hotfix/&lt;id&gt;-&lt;slug&gt;</code></div><div class="bug-row"><strong>Merge:</strong> Patch tags vX.Y.(Z+1)-rc.1 -&gt; vX.Y.(Z+1) + MANDATORY back-merge to main and dev</div><div class="bug-row"><strong>Kanban:</strong> Express track (Development -&gt; PreProdBacklog -&gt; Closed); delete hotfix/* after back-merge and notify open feature/* branches.</div></article></div>
+    </details>
+
+    <footer>
+      Generated deterministically from <code>docs/guides/process-map.json</code> via <code>python .agents/scripts/generate_process_map.py</code>.
+    </footer>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const app = document.getElementById("app");
+      const toast = document.getElementById("toast");
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 1600);
+      }
+
+      document.querySelectorAll("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const text = btn.getAttribute("data-copy") || "";
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast("Copied: " + text));
+          } else {
+            showToast("Command: " + text);
+          }
+        });
+      });
+
+      const roleBtns = document.querySelectorAll(".role-btn");
+      const cols = document.querySelectorAll("[data-roles]");
+      roleBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const role = btn.getAttribute("data-role");
+          roleBtns.forEach((b) => b.classList.toggle("active", b === btn));
+          cols.forEach((col) => {
+            if (role === "ALL") {
+              col.classList.remove("dimmed");
+            } else {
+              const list = (col.getAttribute("data-roles") || "").split(",");
+              col.classList.toggle("dimmed", !list.includes(role));
+            }
+          });
+        });
+      });
+
+      const compBtn = document.getElementById("toggle-comp");
+      compBtn.addEventListener("click", () => {
+        const hidden = app.classList.toggle("hide-comp");
+        compBtn.textContent = hidden ? "Show Complementary" : "Hide Complementary";
+      });
+
+      const themeBtn = document.getElementById("toggle-theme");
+      themeBtn.addEventListener("click", () => {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        themeBtn.textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+	"folders": [
+		{
+			"path": "../../.."
+		},
+		{
+			"path": "../../../../rgmf-po"
+		},
+		{
+			"path": "../../../../rgmf-ccv-ug.wiki"
+		},
+		{
+			"path": "../../../../rgmf-ui"
+		},
+		{
+			"path": "../../../../rgmf-tst"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "rgmf-plan",
+		"liveServer.settings.port": 5501
+	}
+}

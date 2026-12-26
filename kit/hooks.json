@@ -1,0 +1,17 @@
+{
+  "$schema": "hooks/antigravity-hooks.schema.json",
+  "enabled": true,
+  "SessionStart": [
+    {
+      "command": "node .agents/hooks/check-update.mjs",
+      "timeout": 5
+    }
+  ],
+  "PreToolUse": [
+    {
+      "matcher": "run_command",
+      "command": "node .agents/hooks/validate-tool-call.mjs",
+      "timeout": 10
+    }
+  ]
+}

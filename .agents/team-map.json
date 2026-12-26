@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "projectName": "shuharispec",
+  "workingLanguage": "en",
+  "channels": [
+    {
+      "id": "gitlab",
+      "tool": "gitlab",
+      "name": "GitLab Issues & Merge Requests",
+      "purpose": "17-stage Kanban tracking, MRs (Refs #<id>), and [Role] handoff notes",
+      "publicRef": "shuharispec/shuharispec",
+      "skillAdapter": "gitlab-issues"
+    },
+    {
+      "id": "whatsapp-alerts",
+      "tool": "whatsapp",
+      "name": "WhatsApp Direct / Alerts",
+      "purpose": "Urgent blockers, release approvals, and quick async check-ins",
+      "skillAdapter": "whatsapp"
+    },
+    {
+      "id": "teams-sync",
+      "tool": "teams",
+      "name": "Microsoft Teams",
+      "purpose": "Daily ceremonies, refinement syncs, and Sprint Reviews",
+      "skillAdapter": "teams"
+    },
+    {
+      "id": "discord-dev",
+      "tool": "discord",
+      "name": "Discord Dev Channel",
+      "purpose": "Technical discussions, kit updates, and automated reports",
+      "skillAdapter": "discord"
+    },
+    {
+      "id": "email-formal",
+      "tool": "email",
+      "name": "Corporate Email",
+      "purpose": "Formal release notes, acceptance terms, and external stakeholder updates",
+      "skillAdapter": "email"
+    }
+  ],
+  "users": [
+    {
+      "id": "wladimir-lotufo",
+      "name": "Wladimir Lotufo Filho",
+      "kind": "internal",
+      "active": true,
+      "roles": ["PO", "TechLead", "Dev", "QA", "DevOps"],
+      "handles": {
+        "gitlab": "@wladimir_l_com"
+      },
+      "preferredChannels": ["gitlab", "whatsapp-alerts", "teams-sync"]
+    }
+  ],
+  "communicationPlan": [
+    {
+      "id": "refin-done",
+      "eventType": "handoff",
+      "trigger": "Refin -> ProtBacklog / DevBacklog",
+      "channelId": "gitlab",
+      "responsibleRoles": ["PO", "TechLead"],
+      "notifiedRoles": ["UX", "Dev"],
+      "cadenceOrSla": "On /refin finish",
+      "messageTemplate": "[Refin] {issue} scope locked: {url} {mentions}"
+    },
+    {
+      "id": "dev-to-qa",
+      "eventType": "handoff",
+      "trigger": "Development -> QABacklog",
+      "channelId": "gitlab",
+      "responsibleRoles": ["Dev"],
+      "notifiedRoles": ["QA"],
+      "cadenceOrSla": "On /dev finish MR",
+      "messageTemplate": "[Dev] {issue} ready for QA: {url} {mentions}"
+    },
+    {
+      "id": "qa-approved",
+      "eventType": "handoff",
+      "trigger": "QA -> Done",
+      "channelId": "gitlab",
+      "responsibleRoles": ["QA"],
+      "notifiedRoles": ["PO", "DevOps"],
+      "cadenceOrSla": "On /qa finish",
+      "messageTemplate": "[QA] {issue} approved: {url} {mentions}"
+    },
+    {
+      "id": "blocked-alert",
+      "eventType": "alert",
+      "trigger": "Blocked",
+      "channelId": "whatsapp-alerts",
+      "responsibleRoles": ["SM", "TechLead"],
+      "notifiedRoles": ["PO", "Dev", "QA"],
+      "cadenceOrSla": "Immediate (< 15m)",
+      "messageTemplate": "[Blocked] {issue} ({title}) needs attention: {url} {mentions}"
+    },
+    {
+      "id": "daily-sync",
+      "eventType": "ceremony",
+      "trigger": "Daily Scrum",
+      "channelId": "teams-sync",
+      "responsibleRoles": ["SM"],
+      "notifiedRoles": ["PO", "Dev", "QA"],
+      "cadenceOrSla": "Daily 09:00"
+    },
+    {
+      "id": "release-prod",
+      "eventType": "report",
+      "trigger": "Release Prod (vX.Y.Z)",
+      "channelId": "email-formal",
+      "responsibleRoles": ["DevOps", "PO"],
+      "notifiedRoles": ["Business", "Dev", "QA"],
+      "cadenceOrSla": "Per release tag"
+    }
+  ]
+}
