@@ -111,7 +111,7 @@ publish:prod:
       NPM_PKG=""
       if [ -n "${NPM_TOKEN:-}" ]; then
         echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-        npm publish "dist/$TARBALL" --access public
+        npm publish "./dist/$TARBALL" --access public
         NPM_PKG="shuharispec@${PROD_VER}"
       elif [ "${REQUIRE_NPM_PUBLISH:-false}" = "true" ]; then
         echo "ERROR: REQUIRE_NPM_PUBLISH=true but NPM_TOKEN is not set." >&2
