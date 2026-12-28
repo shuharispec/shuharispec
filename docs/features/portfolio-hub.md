@@ -2,7 +2,7 @@
 
 - **Domain:** `portfolio-hub`
 - **Status:** Active
-- **Last Synced Story:** `#8`
+- **Last Synced Story:** `#9`
 
 ---
 
@@ -29,3 +29,19 @@ Provides multi-repository portfolio governance using a **Hub & Satellite** archi
   - Writes immutable timestamped snapshots (`docs/portfolio/snapshots/YYYY-MM-DDTHH-MM-SSZ.json`) and computes baseline-vs-current drift (`spBaseline`, `spRevised`, `stage`, `priority`, `dueDate` + `deltaDays`).
   - **Offline / Unreachable Fallback:** Falls back to the satellite's latest cached snapshot entry with `status: "cached"` and a `staleWarning` instead of aborting.
   - Supports `--mock` fixture mode and `--offline` mode.
+
+### 2.3 Critical Path Engine, Conflict Detection & Prioritization (`#9`)
+- **`cpm_engine.py`:** Builds a cross-satellite DAG from `docs/portfolio/objectives.json` (`blocks` / `depends_on`) and the latest snapshot.
+  - **Cycle Detection:** Fails fast with `CycleError` and the exact cycle path (`A#12 -> B#15 -> A#12`) without writing outputs.
+  - **Hybrid Date Resolution:** Official `dueDate` / `milestone.dueDate` (`dated`) → velocity projection (`SP / velocitySpPerWeek`, `projected`, rendered dashed) → `unscheduled` (warning, excluded from date-based Critical Path).
+  - Computes `es`, `ef`, `ls`, `lf`, `slack`, and `isCriticalPath` without ever mutating satellite SP or dates.
+- **`resource_conflicts.py`:** Flags overlapping cross-satellite assignments per canonical `.agents/team-map.json` `id` (zero PII):
+  - `HIGH`: ≥ 2 overlapping Critical Path items across distinct satellites.
+  - `MEDIUM`: overlapping active items exceeding `wipLimit` (default `2`, overridable via `portfolio.resourceLimits.perUser.<id>.wipLimit`).
+- **`/portfolio prioritize` (`prioritize.py`):** Ranks open items by Objective weight × Critical Path boost; dry-run prints exact cross-repo `glab` `prio:*` swap commands and `[Hub]` notes; `--apply --yes` executes only after **1 OK Gate**.
+
+### 2.4 Dual-View Roadmap & Deterministic Exports (`#9`)
+- **`/portfolio roadmap` (`roadmap_html.py`, `roadmap_svg.py`, `roadmap_md.py`):**
+  - **Interactive HTML (`reports/portfolio-roadmap.html`):** Zero-dependency standalone **Macro View** (Satellite/Objective swimlanes, solid vs. dashed bars, Critical Path highlight, SVG dependency arrows, Unscheduled tray, Item Detail Drawer) and **Detailed View** (multi-filter drill-down + Priority Dry-Run preview), plus inline Static SVG tab, `en` / `pt-BR`, and Dark/Light themes.
+  - **Deterministic SVG (`docs/portfolio/roadmap.svg`) & Markdown (`docs/portfolio/ROADMAP.md`):** Byte-identical across reruns on the same snapshot (no wall-clock timestamps; locked to `capturedAt`).
+  - Supports `--mock` and `--lang en|pt-BR`.

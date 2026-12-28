@@ -13,7 +13,7 @@ allowed-tools: read_file, write_file, edit_file, run_command
 
 ---
 
-## Sub-commands (Slice A — Foundation & On-Demand Sync)
+## Sub-commands
 
 ```text
 /portfolio init [--repo <dir>]
@@ -25,6 +25,14 @@ allowed-tools: read_file, write_file, edit_file, run_command
 /portfolio sync [--repo <dir>] [--satellite <id>] [--offline] [--mock] [--json]
   Pull open issues, stages, priorities, due dates, milestones, /estimates (sp_baseline / sp_revised), and public team-map.json
   roles from registered satellites into an immutable snapshot in docs/portfolio/snapshots/<UTC>.json with drift diffing.
+
+/portfolio prioritize [--repo <dir>] [--apply --yes] [--mock] [--json]
+  Rank items by Objective weight x Critical Path boost, flag shared-assignee conflicts, and preview cross-repo prio:* swaps
+  (mutations execute only after 1 OK Gate with --apply --yes).
+
+/portfolio roadmap [--repo <dir>] [--lang <en|pt-BR>] [--mock] [--json]
+  Generate standalone Dual-View HTML (reports/portfolio-roadmap.html), deterministic SVG (docs/portfolio/roadmap.svg),
+  and Markdown (docs/portfolio/ROADMAP.md) from the latest snapshot and objectives.json.
 ```
 
 ---
