@@ -296,6 +296,8 @@ class TestPortfolioSliceB(unittest.TestCase):
         self.assertIn("Interactive What-If Queue Simulator", html_out)
         self.assertIn("toggleEmptySats", html_out)
         self.assertIn("schedulingOrder", html_out)
+        self.assertIn("tabCalendar", html_out)
+        self.assertIn("issueTooltip", html_out)
 
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)

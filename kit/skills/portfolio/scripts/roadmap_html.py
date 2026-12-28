@@ -207,6 +207,29 @@ def render_roadmap_html(
     .kv-k {{ font-size: 11px; color: var(--muted); text-transform: uppercase; }}
     .kv-v {{ font-size: 13px; font-weight: 700; margin-top: 2px; }}
     .muted {{ color: var(--muted); }}
+    .gantt-axis {{ position: relative; height: 20px; }}
+    .axis-tick {{ position: absolute; top: 0; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }}
+    .cal-toolbar {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }}
+    .cal-months {{ display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }}
+    .cal-grid {{ display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }}
+    .cal-dow {{ text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; padding: 4px 0; }}
+    .cal-cell {{ min-height: 108px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }}
+    .cal-cell.out-month {{ opacity: 0.35; }}
+    .cal-cell.weekend {{ background: rgba(148, 163, 184, 0.06); }}
+    .cal-cell.today {{ border-color: var(--sky); box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35); }}
+    .cal-day-hdr {{ display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; color: var(--muted); }}
+    .cal-chip {{ font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--sky); background: rgba(56, 189, 248, 0.14); color: var(--text); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .cal-chip.dashed {{ border-style: dashed; border-color: var(--amber); background: rgba(245, 158, 11, 0.14); }}
+    .cal-chip.bug-bar {{ border-color: var(--red); background: rgba(239, 68, 68, 0.14); }}
+    .cal-chip.cp {{ border-color: var(--cp); }}
+    .cal-guardrail {{ font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: rgba(245, 158, 11, 0.18); color: var(--amber); border: 1px dashed var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .cal-guardrail.overrun {{ background: rgba(239, 68, 68, 0.18); color: var(--red); border-color: var(--red); }}
+    .issue-tooltip {{ position: fixed; z-index: 60; pointer-events: none; display: none; width: min(340px, 92vw); background: var(--surface); border: 1px solid var(--sky); border-radius: 10px; padding: 10px 12px; box-shadow: var(--shadow); font-size: 12px; color: var(--text); }}
+    .issue-tooltip.visible {{ display: block; }}
+    .tt-title {{ font-weight: 700; font-size: 12.5px; margin-bottom: 4px; line-height: 1.3; }}
+    .tt-meta {{ color: var(--muted); font-size: 11px; margin-bottom: 6px; }}
+    .tt-row {{ display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 2px 0; border-top: 1px solid var(--border); }}
+    .tt-row strong {{ font-weight: 600; }}
   </style>
 </head>
 <body>
@@ -229,6 +252,7 @@ def render_roadmap_html(
     </header>
     <div class="tabs">
       <button class="btn active" data-view="macro" id="tabMacro">Macro View</button>
+      <button class="btn" data-view="calendar" id="tabCalendar">Calendar View</button>
       <button class="btn" data-view="detailed" id="tabDetailed">Detailed View</button>
       <button class="btn" data-view="svg" id="tabSvg">Static SVG</button>
       <div class="tabs-spacer"></div>
@@ -240,6 +264,7 @@ def render_roadmap_html(
     </div>
     <div id="mainContent"></div>
   </div>
+  <div class="issue-tooltip" id="issueTooltip" role="tooltip"></div>
   <div class="drawer-backdrop" id="drawerBackdrop">
     <div class="drawer">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -263,7 +288,7 @@ def render_roadmap_html(
     const PRIO_RANK = {{ "prio:high": 3, "prio:medium": 2, "prio:low": 1 }};
     const I18N = {{
       en: {{
-        title: "Portfolio Governance Roadmap", macro: "Macro View (Swimlanes & What-If)", detailed: "Detailed View (Drill-Down)", svg: "Static SVG",
+        title: "Portfolio Governance Roadmap", macro: "Macro View (Swimlanes & What-If)", calendar: "Calendar View", detailed: "Detailed View (Drill-Down)", svg: "Static SVG",
         groupBy: "Group by:", satellite: "Satellite", objective: "Objective",
         kpiObj: "Business Objectives", kpiCp: "Critical Path (Workdays / Items)", kpiConf: "Resource Conflicts",
         kpiOverrun: "Guardrail Overruns (+Nd)", kpiStale: "Stale Satellites (Cached)",
@@ -274,10 +299,13 @@ def render_roadmap_html(
         showEmpty: "Show empty satellites", hideEmpty: "Hide empty satellites",
         prioTitle: "Strategic Prioritization Dry-Run (1 OK Gate required for --apply)",
         searchPlaceholder: "Search issue, satellite, owner...", allObjectives: "All Objectives",
-        allSatellites: "All Satellites", allSources: "All Effort Sources", cpOnly: "Critical Path Only", driftOnly: "Drift Only"
+        allSatellites: "All Satellites", allSources: "All Effort Sources", cpOnly: "Critical Path Only", driftOnly: "Drift Only",
+        dow: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        calPrev: "◀ Prev", calNext: "Next ▶", calHint: "Click any issue chip for details • Hover for full summary",
+        ttWindow: "Window", ttEffort: "Effort", ttGuardrail: "Guardrail", ttOwners: "Owners", ttHint: "Click to open details"
       }},
       "pt-BR": {{
-        title: "Roadmap de Governança de Portfólio", macro: "Visão Macro (Swimlanes & What-If)", detailed: "Visão Detalhada (Drill-Down)", svg: "SVG Estático",
+        title: "Roadmap de Governança de Portfólio", macro: "Visão Macro (Swimlanes & What-If)", calendar: "Visão de Calendário", detailed: "Visão Detalhada (Drill-Down)", svg: "SVG Estático",
         groupBy: "Agrupar por:", satellite: "Satélite", objective: "Objetivo",
         kpiObj: "Objetivos de Negócio", kpiCp: "Caminho Crítico (Dias Úteis / Itens)", kpiConf: "Conflitos de Recurso",
         kpiOverrun: "Estouros de Guardrail (+Nd)", kpiStale: "Satélites em Cache",
@@ -288,7 +316,10 @@ def render_roadmap_html(
         showEmpty: "Mostrar satélites vazios", hideEmpty: "Ocultar satélites vazios",
         prioTitle: "Simulação de Priorização Estratégica (1 OK Gate para --apply)",
         searchPlaceholder: "Buscar issue, satélite, responsável...", allObjectives: "Todos os Objetivos",
-        allSatellites: "Todos os Satélites", allSources: "Todas as Fontes", cpOnly: "Somente Caminho Crítico", driftOnly: "Somente Com Desvio"
+        allSatellites: "Todos os Satélites", allSources: "Todas as Fontes", cpOnly: "Somente Caminho Crítico", driftOnly: "Somente Com Desvio",
+        dow: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"],
+        calPrev: "◀ Anterior", calNext: "Próximo ▶", calHint: "Clique em qualquer issue para detalhes • Passe o mouse para tooltip completo",
+        ttWindow: "Janela", ttEffort: "Esforço", ttGuardrail: "Guardrail", ttOwners: "Responsáveis", ttHint: "Clique para abrir detalhes"
       }}
     }};
 
@@ -296,6 +327,7 @@ def render_roadmap_html(
       view: "macro", groupBy: "satellite", lang: DATA.defaultLang, theme: "dark",
       mode: (DATA.scheduling && DATA.scheduling.mode) || "serial",
       showEmptySats: false,
+      calMonth: String(DATA.timelineStart || "2027-01-01").slice(0, 7),
       manualOrder: (DATA.schedulingOrder || []).map(x => `${{x.satellite}}#${{x.issueId}}`),
       prioOverrides: {{}},
       search: "", objFilter: "", satFilter: "", srcFilter: "", cpOnly: false, driftOnly: false
@@ -454,6 +486,7 @@ def render_roadmap_html(
       const sim = simulateSchedule();
       document.getElementById("hdrTitle").textContent = t("title");
       document.getElementById("tabMacro").textContent = t("macro");
+      document.getElementById("tabCalendar").textContent = t("calendar");
       document.getElementById("tabDetailed").textContent = t("detailed");
       document.getElementById("tabSvg").textContent = t("svg");
       document.getElementById("lblGroupBy").textContent = t("groupBy");
@@ -481,11 +514,101 @@ def render_roadmap_html(
           ${{staleSats.map(([id, s]) => `<div class="banner stale"><div><span class="pill cached">cached</span> <strong>${{esc(s.name)}} (${{esc(id)}})</strong>: ${{esc(s.staleWarning)}}</div></div>`).join("")}}
         </div>`;
       if (state.view === "macro") html += renderMacro(sim, unsched);
+      else if (state.view === "calendar") html += renderCalendar(sim);
       else if (state.view === "detailed") html += renderDetailed(sim);
       else html += `<div class="board-card">${{DATA.svgPreview || "<div class='muted'>No SVG</div>"}}</div>`;
       document.getElementById("mainContent").innerHTML = html;
+      hideTooltip();
       bindEvents(sim);
       if (state.view === "macro") drawArrows();
+    }}
+
+    function buildAxisTicks(startIso, endIso) {{
+      const s = parseIso(startIso), e = parseIso(endIso);
+      const totalDays = Math.max(1, Math.round((e - s) / 86400000));
+      const step = Math.max(1, Math.ceil(totalDays / 7));
+      const ticks = [];
+      for (let d = 0; d <= totalDays; d += step) {{
+        const cur = toIso(addDays(s, d));
+        const p = dateToPct(cur, startIso, endIso);
+        if (p >= 2 && p <= 96) ticks.push({{ pct: p, label: `${{cur.slice(8, 10)}}/${{cur.slice(5, 7)}}` }});
+      }}
+      return ticks;
+    }}
+
+    function renderCalendar(sim) {{
+      const scheduled = sim.items.filter(i => i.dateSource !== "unscheduled" && i.startDate && i.endDate);
+      const monthsSet = new Set();
+      for (const it of scheduled) {{
+        let cur = parseIso(it.startDate.slice(0, 7) + "-01");
+        const endM = parseIso(it.endDate.slice(0, 7) + "-01");
+        while (cur <= endM) {{
+          monthsSet.add(toIso(cur).slice(0, 7));
+          cur = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth() + 1, 1));
+        }}
+      }}
+      for (const it of scheduled) {{
+        for (const g of it.guardrails || []) monthsSet.add(String(g.targetDate).slice(0, 7));
+      }}
+      const months = [...monthsSet].sort();
+      if (months.length && !months.includes(state.calMonth)) state.calMonth = months[0];
+      const [yy, mm] = (state.calMonth || "2027-01").split("-").map(Number);
+      const firstOfMonth = new Date(Date.UTC(yy, mm - 1, 1));
+      const startDow = (firstOfMonth.getUTCDay() + 6) % 7; // Mon=0..Sun=6
+      const gridStart = addDays(firstOfMonth, -startDow);
+      const lastOfMonth = new Date(Date.UTC(yy, mm, 0));
+      const endDow = (lastOfMonth.getUTCDay() + 6) % 7;
+      const gridEnd = addDays(lastOfMonth, 6 - endDow);
+
+      const guardrailsByDate = {{}};
+      for (const it of scheduled) {{
+        for (const g of it.guardrails || []) {{
+          const list = guardrailsByDate[g.targetDate] = guardrailsByDate[g.targetDate] || [];
+          const existing = list.find(x => x.label === g.label);
+          if (!existing) list.push({{ label: g.label, isOverrun: g.varianceDays > 0 }});
+          else if (g.varianceDays > 0) existing.isOverrun = true;
+        }}
+      }}
+
+      const workdaysOnly = DATA.scheduling ? DATA.scheduling.workdaysOnly !== false : true;
+      const refIso = String(DATA.referenceDate || "").slice(0, 10);
+      const cells = [];
+      for (let d = new Date(gridStart.getTime()); d <= gridEnd; d = addDays(d, 1)) {{
+        const iso = toIso(d);
+        const inMonth = d.getUTCMonth() === (mm - 1);
+        const wd = d.getUTCDay();
+        const isWeekend = wd === 0 || wd === 6;
+        const dayItems = scheduled.filter(it => it.startDate <= iso && iso <= it.endDate && (!workdaysOnly || !isWeekend))
+          .sort((a, b) => (a.queueOrder || 0) - (b.queueOrder || 0));
+        const dayGuards = guardrailsByDate[iso] || [];
+        cells.push(`
+          <div class="cal-cell ${{inMonth ? "" : "out-month"}} ${{isWeekend ? "weekend" : ""}} ${{iso === refIso ? "today" : ""}}">
+            <div class="cal-day-hdr"><span>${{d.getUTCDate()}}</span>${{iso === refIso ? '<span class="pill projected">Ref</span>' : ''}}</div>
+            ${{dayGuards.map(g => `<div class="cal-guardrail ${{g.isOverrun ? "overrun" : ""}}">🎯 ${{esc(g.label)}}</div>`).join("")}}
+            ${{dayItems.map(it => {{
+              const isDashed = it.barStyle === "dashed" || it.dateSource === "draft" || it.dateSource === "estimated";
+              const isBug = it.effortSource === "bug";
+              return `<div class="cal-chip ${{isDashed ? "dashed" : ""}} ${{isBug ? "bug-bar" : ""}} ${{it.isCriticalPath ? "cp" : ""}}" data-key="${{esc(it.key)}}">${{esc(it.satellite)}}#${{esc(it.id)}} ${{esc(it.title)}}</div>`;
+            }}).join("")}}
+          </div>`);
+      }}
+
+      return `
+        <div class="board-card">
+          <div class="cal-toolbar">
+            <div class="cal-months">
+              <button class="btn" id="calPrevBtn">${{t("calPrev")}}</button>
+              <strong style="font-size:15px;padding:0 6px;">${{esc(state.calMonth)}}</strong>
+              <button class="btn" id="calNextBtn">${{t("calNext")}}</button>
+              ${{months.map(m => `<button class="btn ${{m === state.calMonth ? "active" : ""}}" data-cal-month="${{esc(m)}}">${{esc(m)}}</button>`).join("")}}
+            </div>
+            <div class="muted" style="font-size:12px;">${{t("calHint")}}</div>
+          </div>
+          <div class="cal-grid">
+            ${{t("dow").map(lbl => `<div class="cal-dow">${{esc(lbl)}}</div>`).join("")}}
+            ${{cells.join("")}}
+          </div>
+        </div>`;
     }}
 
     function renderMacro(sim, unsched) {{
@@ -533,7 +656,14 @@ def render_roadmap_html(
           </div>
           <div class="gantt-wrap" id="ganttWrap">
             <svg class="dep-overlay" id="depOverlay"></svg>
-            <div class="gantt-header"><div>${{state.groupBy === "satellite" ? t("satellite") : t("objective")}}</div><div>${{sim.timelineStart}} → ${{sim.timelineEnd}}</div></div>
+            <div class="gantt-header">
+              <div>${{state.groupBy === "satellite" ? t("satellite") : t("objective")}}</div>
+              <div class="gantt-axis">
+                <span style="float:left;">${{sim.timelineStart}}</span>
+                ${{buildAxisTicks(sim.timelineStart, sim.timelineEnd).map(tk => `<span class="axis-tick" style="left:${{tk.pct.toFixed(1)}}%;">${{esc(tk.label)}}</span>`).join("")}}
+                <span style="float:right;">${{sim.timelineEnd}}</span>
+              </div>
+            </div>
             ${{groups.map(g => `
               <div class="swimlane">
                 <div class="lane-meta"><div class="lane-title">${{esc(g.title)}} ${{g.badge}}</div><div class="lane-sub">${{esc(g.sub)}}</div></div>
@@ -661,8 +791,69 @@ def render_roadmap_html(
       document.getElementById("drawerBackdrop").classList.add("open");
     }}
 
+    function showTooltip(key, sim, ev) {{
+      const tip = document.getElementById("issueTooltip");
+      const item = (sim ? sim.items : DATA.items).find(i => i.key === key);
+      if (!tip || !item) return;
+      const sat = DATA.satellites[item.satellite] || {{ name: item.satellite }};
+      const effText = item.effortSource === "bug"
+        ? `0 SP (bug • ${{item.durationDays}}d)`
+        : (item.effortSource === "default_est" ? `~est (${{item.durationDays}}d)` : `${{item.spEffective ?? "—"}} SP (${{item.effortSource || "none"}} • ${{item.durationDays}}d)`);
+      const tight = item.tightestGuardrail;
+      const guardText = tight ? `${{tight.label}} (${{tight.targetDate}}): ${{tight.varianceDays > 0 ? "+" : ""}}${{tight.varianceDays}}d` : "—";
+      tip.innerHTML = `
+        <div class="tt-title"><code>${{esc(item.key)}}</code> — ${{esc(item.title)}}</div>
+        <div class="tt-meta">${{esc(sat.name)}} • ${{esc(item.objectiveId || "No objective")}} • ${{esc(item.stage || "—")}} • ${{esc(item.priority || "—")}}</div>
+        <div class="tt-row"><span>${{t("ttWindow")}}</span><strong>${{item.startDate ? `${{esc(item.startDate)}} → ${{esc(item.endDate)}}` : "Unscheduled"}}</strong></div>
+        <div class="tt-row"><span>${{t("ttEffort")}}</span><strong>${{esc(effText)}}</strong></div>
+        <div class="tt-row"><span>${{t("ttGuardrail")}}</span><strong>${{esc(guardText)}}</strong></div>
+        <div class="tt-row"><span>${{t("ttOwners")}}</span><strong>${{esc((item.canonicalAssignees || []).join(", ") || "—")}}</strong></div>
+        <div class="muted" style="font-size:10.5px;margin-top:6px;">${{t("ttHint")}}</div>`;
+      tip.classList.add("visible");
+      positionTooltip(ev);
+    }}
+    function positionTooltip(ev) {{
+      const tip = document.getElementById("issueTooltip");
+      if (!tip || !tip.classList.contains("visible")) return;
+      const pad = 14;
+      const rect = tip.getBoundingClientRect();
+      let x = ev.clientX + pad;
+      let y = ev.clientY + pad;
+      if (x + rect.width > window.innerWidth - 8) x = Math.max(8, ev.clientX - rect.width - pad);
+      if (y + rect.height > window.innerHeight - 8) y = Math.max(8, ev.clientY - rect.height - pad);
+      tip.style.left = `${{x}}px`;
+      tip.style.top = `${{y}}px`;
+    }}
+    function hideTooltip() {{
+      const tip = document.getElementById("issueTooltip");
+      if (tip) tip.classList.remove("visible");
+    }}
+
     function bindEvents(sim) {{
-      document.querySelectorAll("[data-key]").forEach(el => el.addEventListener("click", () => openDrawer(el.getAttribute("data-key"), sim)));
+      document.querySelectorAll("[data-key]").forEach(el => {{
+        const key = el.getAttribute("data-key");
+        el.addEventListener("click", () => openDrawer(key, sim));
+        el.addEventListener("mouseenter", ev => showTooltip(key, sim, ev));
+        el.addEventListener("mousemove", ev => positionTooltip(ev));
+        el.addEventListener("mouseleave", hideTooltip);
+      }});
+      const calPrev = document.getElementById("calPrevBtn");
+      if (calPrev) {{
+        calPrev.addEventListener("click", () => {{
+          const [y, m] = state.calMonth.split("-").map(Number);
+          state.calMonth = toIso(new Date(Date.UTC(y, m - 2, 1))).slice(0, 7);
+          render();
+        }});
+        document.getElementById("calNextBtn").addEventListener("click", () => {{
+          const [y, m] = state.calMonth.split("-").map(Number);
+          state.calMonth = toIso(new Date(Date.UTC(y, m, 1))).slice(0, 7);
+          render();
+        }});
+        document.querySelectorAll("[data-cal-month]").forEach(btn => btn.addEventListener("click", () => {{
+          state.calMonth = btn.getAttribute("data-cal-month");
+          render();
+        }}));
+      }}
       document.querySelectorAll("[data-move]").forEach(btn => btn.addEventListener("click", () => {{
         const key = btn.getAttribute("data-move");
         const dir = Number(btn.getAttribute("data-dir"));
