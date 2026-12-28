@@ -175,7 +175,7 @@ class PortfolioEngineTests(unittest.TestCase):
             hub.mkdir()
             portfolio.cmd_init(hub, name="mock-hub")
             res = portfolio.cmd_sync(hub, mock=True)
-            self.assertEqual(2, res["satelliteCount"])
+            self.assertEqual(3, res["satelliteCount"])
             self.assertTrue(Path(res["snapshotPath"]).is_file())
 
     def test_sync_sp_cascade_draft_label_and_bug_invariant(self):

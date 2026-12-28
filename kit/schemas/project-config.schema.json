@@ -183,6 +183,22 @@
             }
           },
           "additionalProperties": true
+        },
+        "scheduling": {
+          "type": "object",
+          "description": "Queue-based capacity scheduler defaults for /portfolio roadmap.",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["serial", "per-assignee"],
+              "default": "serial"
+            },
+            "workdaysOnly": { "type": "boolean", "default": true },
+            "defaultDays": { "type": "integer", "minimum": 1, "default": 3 },
+            "bugSlotDays": { "type": "integer", "minimum": 1, "default": 1 },
+            "startDate": { "type": ["string", "null"] }
+          },
+          "additionalProperties": true
         }
       },
       "additionalProperties": true

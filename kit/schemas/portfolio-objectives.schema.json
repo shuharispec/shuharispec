@@ -9,6 +9,19 @@
       "type": "integer",
       "const": 1
     },
+    "schedulingOrder": {
+      "type": "array",
+      "description": "Optional explicit queue execution order exported from the What-If simulator.",
+      "items": {
+        "type": "object",
+        "required": ["satellite", "issueId"],
+        "properties": {
+          "satellite": { "type": "string", "minLength": 1 },
+          "issueId": { "type": ["integer", "string"] }
+        },
+        "additionalProperties": true
+      }
+    },
     "objectives": {
       "type": "array",
       "items": {
