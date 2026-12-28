@@ -37,6 +37,7 @@ const PLUGIN_SKILLS = [
   "meeting",
   "miro",
   "photo",
+  "portfolio",
   "proto",
   "qa",
   "refin",
@@ -55,7 +56,7 @@ export function printUsage() {
   console.log(`ShuhariSpec CLI
 
 Usage:
-  shuharispec init [--target <dir>] [--tool antigravity|gemini|claude|all] [--copy-kit | --plugin] [--force]
+  shuharispec init [--target <dir>] [--tool antigravity|gemini|claude|all] [--role standalone|hub|satellite] [--copy-kit | --plugin] [--force]
   shuharispec doctor [--target <dir>] [--tool ...] [--json]
   shuharispec publish-plugin [--tool antigravity|claude|all] [--all] [--dry-run]
   shuharispec use <staging|preprod|prod|local|auto> [--tool ...] [--all]
@@ -77,6 +78,7 @@ Commands:
 Options:
   --target <dir>  Target project directory (default: current directory)
   --tool <list>   Target tools: antigravity, gemini, claude, all (default: antigravity)
+  --role <role>   Project role for init: standalone (default), hub, satellite
   --copy-kit      Copy full kit layers (.agents/skills, rules, etc.) into target
   --plugin        Copy only generic plugin skills into target
   --force         Overwrite existing files (backs up dirty/untracked files to os.tmpdir())
@@ -101,6 +103,7 @@ export function parseArgs(argv) {
   let dir = null;
   let env = null;
   let withSkills = null;
+  let role = null;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -124,6 +127,10 @@ export function parseArgs(argv) {
       withSkills = argv[++i];
     } else if (arg.startsWith("--with=")) {
       withSkills = arg.slice("--with=".length);
+    } else if (arg === "--role" && i + 1 < argv.length) {
+      role = argv[++i];
+    } else if (arg.startsWith("--role=")) {
+      role = arg.slice("--role=".length);
     } else if (arg.startsWith("-")) {
       flags.add(arg);
     } else if (!command) {
@@ -133,7 +140,7 @@ export function parseArgs(argv) {
     }
   }
 
-  return { command, args, flags, target, tool, dir, env, withSkills };
+  return { command, args, flags, target, tool, dir, env, withSkills, role };
 }
 
 function getAllEntries(dirPath, isDirectory) {
@@ -315,6 +322,7 @@ export function runDoctor(
     }
   }
   const kitMode = projectConfig?.kitMode || "workspace";
+  const role = projectConfig?.role || "standalone";
 
   const projectOwnedChecks = [
     ["memory/MEMORY.md", path.join(agentsDir, "memory", "MEMORY.md")],
@@ -337,6 +345,7 @@ export function runDoctor(
     features: fs.existsSync(path.join(resolved, "docs", "features")),
     specs: fs.existsSync(path.join(resolved, "docs", "specs")),
     worklog: fs.existsSync(path.join(resolved, "docs", "metrics", "worklog.jsonl")),
+    portfolio: fs.existsSync(path.join(resolved, "docs", "portfolio")),
   };
 
   const gaps = [];
@@ -415,6 +424,14 @@ export function runDoctor(
       action: "Create starter docs/metrics/worklog.jsonl via shuharispec init.",
     });
   }
+  if (role === "hub" && !fs.existsSync(path.join(resolved, "docs", "portfolio", "objectives.json"))) {
+    gaps.push({
+      severity: "medium",
+      area: "portfolio",
+      message: "Missing docs/portfolio/objectives.json for Hub repository.",
+      action: "Run: shuharispec init --role hub --target <dir> or /portfolio init.",
+    });
+  }
 
   const kanbanProvider = (projectConfig?.kanban?.provider || "none").toLowerCase();
   const adapters = { kanbanProvider, gitlab: null };
@@ -467,6 +484,7 @@ export function runDoctor(
     targetDir: resolved,
     projectType: detected.projectType,
     kitMode,
+    role,
     git: {
       isRepo: gitState.isRepo,
       host: gitState.host,
@@ -512,9 +530,14 @@ export function runDoctor(
 export function runInit(
   targetDir,
   flags,
-  { silent = false, toolOption = null } = {},
+  { silent = false, toolOption = null, roleOption = null } = {},
 ) {
   const resolved = path.resolve(targetDir);
+  const validRoles = new Set(["standalone", "hub", "satellite"]);
+  if (roleOption && !validRoles.has(roleOption)) {
+    throw new Error(`Invalid --role '${roleOption}'. Expected one of: standalone, hub, satellite.`);
+  }
+  const role = roleOption || "standalone";
   const onlyPlugin = flags.has("--plugin") || flags.has("--generic");
   const copyKit = flags.has("--copy-kit") || flags.has("--all") || onlyPlugin;
   const force = flags.has("--force");
@@ -596,6 +619,32 @@ export function runInit(
     fs.writeFileSync(worklogPath, "", "utf8");
   }
 
+  let portfolioScaffolded = false;
+  if (role === "hub") {
+    const portfolioDir = path.join(resolved, "docs", "portfolio");
+    const snapshotsDir = path.join(portfolioDir, "snapshots");
+    fs.mkdirSync(snapshotsDir, { recursive: true });
+    const gitkeepPath = path.join(snapshotsDir, ".gitkeep");
+    if (!fs.existsSync(gitkeepPath)) fs.writeFileSync(gitkeepPath, "", "utf8");
+    const objectivesPath = path.join(portfolioDir, "objectives.json");
+    if (!fs.existsSync(objectivesPath)) {
+      fs.writeFileSync(
+        objectivesPath,
+        JSON.stringify({ schemaVersion: 1, objectives: [], dependencies: [] }, null, 2) + "\n",
+        "utf8",
+      );
+    }
+    const portfolioReadmePath = path.join(portfolioDir, "README.md");
+    if (!fs.existsSync(portfolioReadmePath)) {
+      fs.writeFileSync(
+        portfolioReadmePath,
+        "# Portfolio Governance Hub\n\n- **Objectives & Dependencies:** `docs/portfolio/objectives.json`\n- **Snapshots:** `docs/portfolio/snapshots/` (immutable, generated on demand via `/portfolio sync`)\n",
+        "utf8",
+      );
+    }
+    portfolioScaffolded = true;
+  }
+
   const adapterUpdates = {};
   const selectedAdapters = resolveAdapters(toolOption);
   for (const adapter of selectedAdapters) {
@@ -638,6 +687,7 @@ export function runInit(
     layersCopied,
     layersSkipped,
     adapterUpdates,
+    portfolioScaffolded,
     backupRoot: totalBackedUp > 0 ? backupRoot : null,
   };
 }
@@ -705,7 +755,7 @@ const isMain =
 
 if (isMain) {
   try {
-    const { command, args, flags, target, tool, dir, env, withSkills } = parseArgs(process.argv.slice(2));
+    const { command, args, flags, target, tool, dir, env, withSkills, role } = parseArgs(process.argv.slice(2));
     const targetDir = path.resolve(target || process.cwd());
     const optionalSkills = withSkills
       ? withSkills.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)
@@ -717,7 +767,7 @@ if (isMain) {
     }
 
     if (command === "init") {
-      runInit(targetDir, flags, { toolOption: tool });
+      runInit(targetDir, flags, { toolOption: tool, roleOption: role });
     } else if (command === "doctor") {
       runDoctor(targetDir, { json: flags.has("--json"), toolOption: tool });
     } else if (command === "publish-plugin") {

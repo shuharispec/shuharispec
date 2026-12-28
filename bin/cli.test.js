@@ -202,6 +202,26 @@ test("runUse local installs workspace kit into isolated envPaths and auto clears
   fs.rmSync(tmpHome, { recursive: true, force: true });
 });
 
+test("runInit --role hub scaffolds docs/portfolio/ without copying kit internals and runDoctor defaults role to standalone", () => {
+  const tmpStandalone = makeTempDir("mk-role-standalone-");
+  runInit(tmpStandalone, new Set(), { silent: true });
+  const docStandalone = runDoctor(tmpStandalone, { silent: true });
+  assert.equal(docStandalone.role, "standalone");
+  assert.equal(docStandalone.docs.portfolio, false);
+  fs.rmSync(tmpStandalone, { recursive: true, force: true });
+
+  const tmpHub = makeTempDir("mk-role-hub-");
+  const hubRes = runInit(tmpHub, new Set(), { silent: true, roleOption: "hub" });
+  assert.equal(hubRes.portfolioScaffolded, true);
+  assert.equal(fs.existsSync(path.join(tmpHub, ".agents", "skills")), false);
+  assert.ok(fs.existsSync(path.join(tmpHub, "docs", "portfolio", "objectives.json")));
+  assert.ok(fs.existsSync(path.join(tmpHub, "docs", "portfolio", "snapshots", ".gitkeep")));
+  assert.ok(fs.existsSync(path.join(tmpHub, "docs", "portfolio", "README.md")));
+  fs.rmSync(tmpHub, { recursive: true, force: true });
+
+  assert.throws(() => runInit(os.tmpdir(), new Set(), { silent: true, roleOption: "invalid" }), /Invalid --role/);
+});
+
 test("runTestEnv local runs isolated sandbox across antigravity and claude and cleans up", async () => {
   const rootDir = path.resolve(".");
   const kitDir = path.join(rootDir, "kit");
@@ -371,14 +391,14 @@ test("runUpdate cancels cleanly when confirmation is declined", async () => {
   fs.rmSync(tmpHome, { recursive: true, force: true });
 });
 
-test("Antigravity and Claude Code adapters install all 17 skills without workflows/ folder", async () => {
-  const tmpHome = makeTempDir("mk-skills17-");
+test("Antigravity and Claude Code adapters install all 18 skills without workflows/ folder", async () => {
+  const tmpHome = makeTempDir("mk-skills18-");
   const envPaths = resolveEnvPaths({ shuharispecHome: tmpHome });
   const rootDir = path.resolve(".");
   const kitDir = path.join(rootDir, "kit");
   const expectedSkills = [
     "dev", "estimates", "flow", "gitlab-issues", "idea", "kpi", "lean-inception",
-    "meeting", "miro", "photo", "proto", "qa", "refin",
+    "meeting", "miro", "photo", "portfolio", "proto", "qa", "refin",
     "release", "kaizen", "setup", "team",
   ];
 
@@ -478,3 +498,4 @@ test("Optional skills (discord, email, teams, whatsapp) are NOT installed by def
 
   fs.rmSync(tmpHome, { recursive: true, force: true });
 });
+
