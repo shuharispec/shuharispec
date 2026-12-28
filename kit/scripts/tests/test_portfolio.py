@@ -178,6 +178,54 @@ class PortfolioEngineTests(unittest.TestCase):
             self.assertEqual(2, res["satelliteCount"])
             self.assertTrue(Path(res["snapshotPath"]).is_file())
 
+    def test_sync_sp_cascade_draft_label_and_bug_invariant(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hub = root / "hub"
+            sat = root / "sat"
+            hub.mkdir()
+            (sat / "docs" / "metrics").mkdir(parents=True)
+            (sat / "docs" / "metrics" / "estimates.jsonl").write_text(
+                "\n".join([
+                    json.dumps({"issue_iid": 1, "event": "draft", "sp_draft": 5}),
+                    json.dumps({"issue_iid": 1, "event": "baseline", "sp_baseline": 8}),
+                    json.dumps({"issue_iid": 1, "event": "revised", "sp_baseline": 8, "sp_revised": 13}),
+                    json.dumps({"issue_iid": 2, "event": "draft", "sp_draft": 5}),
+                    json.dumps({"issue_iid": 4, "event": "draft", "sp_draft": 3}),
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            portfolio.cmd_init(hub, name="cascade-hub")
+            portfolio.cmd_link(
+                hub,
+                satellite_id="sat",
+                local_path="../sat",
+                provider="gitlab",
+                project_slug="shuharispec/sat",
+                velocity=10.0,
+            )
+
+            remote = [
+                gitlab_adapter.normalize_gitlab_issue({"iid": 1, "title": "Revised wins", "state": "opened", "labels": ["Development", "type:feature", "sp:8"]}),
+                gitlab_adapter.normalize_gitlab_issue({"iid": 2, "title": "Draft only", "state": "opened", "labels": ["RefinBacklog", "type:feature"]}),
+                gitlab_adapter.normalize_gitlab_issue({"iid": 3, "title": "Label fallback", "state": "opened", "labels": ["DevBacklog", "type:chore", "sp:3"]}),
+                gitlab_adapter.normalize_gitlab_issue({"iid": 4, "title": "Bug zero SP", "state": "opened", "labels": ["QA", "type:bug", "sp:5"]}),
+                gitlab_adapter.normalize_gitlab_issue({"iid": 5, "title": "No estimate", "state": "opened", "labels": ["Open", "type:feature"]}),
+            ]
+            with mock.patch.object(portfolio, "fetch_gitlab_issues", return_value=(remote, None)):
+                res = portfolio.cmd_sync(hub)
+
+            by_id = {i["id"]: i for i in res["snapshot"]["satellites"]["sat"]["issues"]}
+            self.assertEqual((by_id[1]["spEffective"], by_id[1]["spSource"]), (13, "revised"))
+            self.assertEqual(by_id[1]["spDraft"], 5)
+            self.assertEqual(by_id[1]["spLabel"], 8)
+            self.assertEqual((by_id[2]["spEffective"], by_id[2]["spSource"]), (5, "draft"))
+            self.assertEqual((by_id[3]["spEffective"], by_id[3]["spSource"]), (3, "label"))
+            self.assertEqual(by_id[3]["issueType"], "chore")
+            self.assertEqual((by_id[4]["spEffective"], by_id[4]["spSource"], by_id[4]["issueType"]), (0, "bug", "bug"))
+            self.assertEqual((by_id[5]["spEffective"], by_id[5]["spSource"]), (None, "none"))
+
 
 if __name__ == "__main__":
     unittest.main()

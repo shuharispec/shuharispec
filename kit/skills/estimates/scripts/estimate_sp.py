@@ -113,9 +113,8 @@ def load_estimates(path: Path) -> list[dict[str, Any]]:
 
 
 def find_baseline_sp(entries: list[dict[str, Any]], issue_iid: int) -> int | None:
-    """Return the latest sp_baseline (or fallback draft sp) recorded for issue_iid."""
+    """Return the latest committed sp_baseline recorded for issue_iid (never falls back to draft)."""
     baseline: int | None = None
-    draft: int | None = None
     for e in entries:
         if e.get("issue_iid") != issue_iid:
             continue
@@ -123,9 +122,7 @@ def find_baseline_sp(entries: list[dict[str, Any]], issue_iid: int) -> int | Non
             baseline = e["sp_baseline"]
         elif e.get("sp_baseline") is not None and isinstance(e.get("sp_baseline"), int):
             baseline = e["sp_baseline"]
-        elif e.get("event") == "draft" and isinstance(e.get("sp"), int):
-            draft = e["sp"]
-    return baseline if baseline is not None else draft
+    return baseline
 
 
 def append_entry(path: Path, entry: dict[str, Any]) -> None:
@@ -156,9 +153,12 @@ def build_entry(
     if event == "revised" and not reason.strip():
         raise ValueError("A non-empty --reason is required when revising an estimate.")
 
+    sp_draft: int | None = None
     sp_baseline: int | None = None
     sp_revised: int | None = None
-    if event == "baseline":
+    if event == "draft":
+        sp_draft = sp
+    elif event == "baseline":
         sp_baseline = sp
     elif event == "revised":
         sp_baseline = sp_baseline_override if sp_baseline_override is not None else sp
@@ -175,6 +175,7 @@ def build_entry(
         "scores": scores,
         "sum": total,
         "sp": sp,
+        "sp_draft": sp_draft,
         "sp_baseline": sp_baseline,
         "sp_revised": sp_revised,
         "refin_tier": refin_tier,
@@ -215,9 +216,12 @@ def summarize_audit(entries: list[dict[str, Any]], issue_iid: int | None = None)
             {
                 "issue_iid": iid,
                 "events": 0,
+                "sp_draft": None,
                 "sp_baseline": None,
                 "sp_revised": None,
                 "effective_sp": None,
+                "is_committed": False,
+                "draft_to_baseline_delta": None,
                 "scope_drift": 0,
                 "refin_tier": "business",
                 "refin_hours": 0.0,
@@ -228,17 +232,31 @@ def summarize_audit(entries: list[dict[str, Any]], issue_iid: int | None = None)
         rec["events"] += 1
         rec["latest_event"] = e.get("event")
         rec["latest_reason"] = e.get("reason", "")
+        if e.get("event") == "draft":
+            draft_val = e.get("sp_draft") if isinstance(e.get("sp_draft"), int) else e.get("sp")
+            if isinstance(draft_val, int):
+                rec["sp_draft"] = draft_val
+        elif isinstance(e.get("sp_draft"), int):
+            rec["sp_draft"] = e["sp_draft"]
         if isinstance(e.get("sp_baseline"), int):
             rec["sp_baseline"] = e["sp_baseline"]
         if isinstance(e.get("sp_revised"), int):
             rec["sp_revised"] = e["sp_revised"]
-        rec["effective_sp"] = rec["sp_revised"] or rec["sp_baseline"] or e.get("sp")
+
+        committed_sp = rec["sp_revised"] if rec["sp_revised"] is not None else rec["sp_baseline"]
+        rec["is_committed"] = committed_sp is not None
+        rec["effective_sp"] = committed_sp
+        if rec["sp_draft"] is not None and rec["sp_baseline"] is not None:
+            rec["draft_to_baseline_delta"] = rec["sp_baseline"] - rec["sp_draft"]
         if isinstance(e.get("refin_tier"), str) and e["refin_tier"] in REFIN_TIER_FACTORS:
             rec["refin_tier"] = e["refin_tier"]
-        if isinstance(e.get("refin_hours"), (int, float)):
-            rec["refin_hours"] = round(float(e["refin_hours"]), 2)
-        elif isinstance(rec["effective_sp"], int):
-            rec["refin_hours"] = estimate_refin_hours(rec["effective_sp"], refin_tier=rec["refin_tier"])
+        if committed_sp is not None:
+            if isinstance(e.get("refin_hours"), (int, float)) and e.get("event") != "draft":
+                rec["refin_hours"] = round(float(e["refin_hours"]), 2)
+            else:
+                rec["refin_hours"] = estimate_refin_hours(committed_sp, refin_tier=rec["refin_tier"])
+        elif isinstance(rec["sp_draft"], int):
+            rec["refin_hours"] = estimate_refin_hours(rec["sp_draft"], refin_tier=rec["refin_tier"])
         if rec["sp_baseline"] is not None and rec["sp_revised"] is not None:
             rec["scope_drift"] = rec["sp_revised"] - rec["sp_baseline"]
     return [by_issue[k] for k in sorted(by_issue)]
@@ -252,8 +270,12 @@ def compute_budget(
     meetings_hours: float = 0.0,
     currency: str = "BRL",
     currency_symbol: str = "R$",
+    include_drafts: bool = False,
 ) -> dict[str, Any]:
-    """Compute Dev (SP) + Refinement/Consulting (hours) + Project Meetings budget in memory."""
+    """Compute Dev (SP) + Refinement/Consulting (hours) + Project Meetings budget in memory.
+
+    Draft-only entries are excluded by default so preliminary sizing never inflates committed budgets.
+    """
     if cost_per_sp < 0 or hourly_consulting < 0 or meetings_hours < 0:
         raise ValueError("Rates and meetings_hours must be >= 0.")
     items: list[dict[str, Any]] = []
@@ -261,8 +283,15 @@ def compute_budget(
     total_refin_h = 0.0
     total_dev_cost = 0.0
     total_refin_cost = 0.0
+    excluded_drafts = 0
     for r in rows:
-        sp = int(r.get("effective_sp") or 0)
+        committed = r.get("effective_sp")
+        is_draft_only = committed is None
+        if is_draft_only and not include_drafts:
+            if r.get("sp_draft") is not None:
+                excluded_drafts += 1
+            continue
+        sp = int(committed if committed is not None else (r.get("sp_draft") or 0))
         refin_h = round(float(r.get("refin_hours") or 0.0), 2)
         dev_cost = round(sp * cost_per_sp, 2)
         refin_cost = round(refin_h * hourly_consulting, 2)
@@ -273,6 +302,7 @@ def compute_budget(
         items.append({
             "issue_iid": r["issue_iid"],
             "effective_sp": sp,
+            "is_draft": is_draft_only,
             "refin_tier": r.get("refin_tier", "business"),
             "refin_hours": refin_h,
             "dev_cost": dev_cost,
@@ -284,6 +314,8 @@ def compute_budget(
     return {
         "currency": currency,
         "currency_symbol": currency_symbol,
+        "includes_drafts": bool(include_drafts),
+        "excluded_drafts": excluded_drafts,
         "rates": {"cost_per_sp": cost_per_sp, "hourly_consulting": hourly_consulting},
         "total_sp": total_sp,
         "total_refin_hours": total_refin_h,
@@ -336,6 +368,7 @@ def main(argv: list[str] | None = None) -> int:
     p_budget.add_argument("--cost-per-sp", type=float, default=None, help="Override COST_PER_SP")
     p_budget.add_argument("--hourly-consulting", type=float, default=None, help="Override COST_HOURLY_CONSULTING")
     p_budget.add_argument("--meetings-hours", type=float, default=0.0, help="Additional project meeting/consulting hours")
+    p_budget.add_argument("--include-drafts", action="store_true", help="Include uncommitted draft-only issues in ROM budget")
     p_budget.add_argument("--json", action="store_true")
 
     args = parser.parse_args(argv)
@@ -392,10 +425,12 @@ def main(argv: list[str] | None = None) -> int:
                 print("No estimates recorded yet.")
             else:
                 for r in rows:
+                    eff_label = f"sp:{r['effective_sp']}" if r["effective_sp"] is not None else f"draft-only(sp:{r['sp_draft']})"
+                    draft_delta = f", draft->base={r['draft_to_baseline_delta']:+d}" if r["draft_to_baseline_delta"] is not None else ""
                     print(
-                        f"#{r['issue_iid']}: effective=sp:{r['effective_sp']} "
-                        f"(baseline={r['sp_baseline']}, revised={r['sp_revised']}, "
-                        f"drift={r['scope_drift']:+d}, refin={_fmt_num(r['refin_hours'])}h [{r['refin_tier']}], events={r['events']})"
+                        f"#{r['issue_iid']}: effective={eff_label} "
+                        f"(draft={r['sp_draft']}, baseline={r['sp_baseline']}, revised={r['sp_revised']}, "
+                        f"drift={r['scope_drift']:+d}{draft_delta}, refin={_fmt_num(r['refin_hours'])}h [{r['refin_tier']}], events={r['events']})"
                     )
             return 0
 
@@ -417,13 +452,15 @@ def main(argv: list[str] | None = None) -> int:
                 meetings_hours=args.meetings_hours,
                 currency=currency,
                 currency_symbol=symbol,
+                include_drafts=args.include_drafts,
             )
             if args.json:
                 print(json.dumps(summary, indent=2, ensure_ascii=False))
             else:
                 for it in summary["items"]:
+                    draft_tag = " [draft]" if it.get("is_draft") else ""
                     print(
-                        f"#{it['issue_iid']}: sp:{it['effective_sp']} ({symbol} {it['dev_cost']:.2f}) "
+                        f"#{it['issue_iid']}: sp:{it['effective_sp']}{draft_tag} ({symbol} {it['dev_cost']:.2f}) "
                         f"+ refin:{_fmt_num(it['refin_hours'])}h [{it['refin_tier']}] ({symbol} {it['refin_cost']:.2f}) "
                         f"= {symbol} {it['total_cost']:.2f}"
                     )

@@ -124,6 +124,61 @@ class TestEstimateSp(unittest.TestCase):
             rc_budget = esp.main(["budget", "--file", str(ledger), "--env", str(env_file), "--meetings-hours", "2"])
             self.assertEqual(rc_budget, 0)
 
+    def test_draft_estimation_lifecycle_and_budget_isolation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / "estimates.jsonl"
+            # Issue 10: draft only
+            rc_draft = esp.main([
+                "score", "--issue", "10",
+                "--d1", "2", "--d2", "1", "--d3", "1", "--d4", "1",
+                "--event", "draft", "--stage", "Open",
+                "--file", str(ledger),
+            ])
+            # Issue 11: draft -> baseline progression
+            rc_d11 = esp.main([
+                "score", "--issue", "11",
+                "--d1", "2", "--d2", "1", "--d3", "1", "--d4", "1",
+                "--event", "draft", "--stage", "RefinBacklog",
+                "--file", str(ledger),
+            ])
+            rc_b11 = esp.main([
+                "score", "--issue", "11",
+                "--d1", "3", "--d2", "2", "--d3", "1", "--d4", "2",
+                "--event", "baseline", "--stage", "Refin",
+                "--file", str(ledger),
+            ])
+            self.assertEqual((rc_draft, rc_d11, rc_b11), (0, 0, 0))
+
+            rows = esp.load_estimates(ledger)
+            self.assertEqual(rows[0]["sp_draft"], 5)
+            self.assertIsNone(rows[0]["sp_baseline"])
+            self.assertIsNone(esp.find_baseline_sp(rows, 10))
+            self.assertEqual(esp.find_baseline_sp(rows, 11), 8)
+
+            audit = {r["issue_iid"]: r for r in esp.summarize_audit(rows)}
+            self.assertFalse(audit[10]["is_committed"])
+            self.assertIsNone(audit[10]["effective_sp"])
+            self.assertEqual(audit[10]["sp_draft"], 5)
+            self.assertTrue(audit[11]["is_committed"])
+            self.assertEqual(audit[11]["effective_sp"], 8)
+            self.assertEqual(audit[11]["draft_to_baseline_delta"], 3)
+
+            # Default budget excludes draft-only #10
+            committed_budget = esp.compute_budget(list(audit.values()), cost_per_sp=100.0, hourly_consulting=50.0)
+            self.assertEqual(committed_budget["total_sp"], 8)
+            self.assertEqual(committed_budget["excluded_drafts"], 1)
+            self.assertFalse(committed_budget["includes_drafts"])
+            self.assertEqual(len(committed_budget["items"]), 1)
+
+            # --include-drafts includes #10 marked is_draft=True
+            rom_budget = esp.compute_budget(
+                list(audit.values()), cost_per_sp=100.0, hourly_consulting=50.0, include_drafts=True
+            )
+            self.assertEqual(rom_budget["total_sp"], 13)
+            self.assertTrue(rom_budget["includes_drafts"])
+            self.assertEqual(len(rom_budget["items"]), 2)
+            self.assertTrue(next(i for i in rom_budget["items"] if i["issue_iid"] == 10)["is_draft"])
+
 
 if __name__ == "__main__":
     unittest.main()

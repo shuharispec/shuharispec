@@ -68,10 +68,21 @@
                 "id": { "type": ["integer", "string"] },
                 "title": { "type": "string" },
                 "state": { "type": "string" },
+                "issueType": {
+                  "type": ["string", "null"],
+                  "enum": ["feature", "bug", "chore", "docs", null]
+                },
                 "stage": { "type": ["string", "null"] },
                 "priority": { "type": ["string", "null"] },
+                "spDraft": { "type": ["integer", "number", "null"] },
                 "spBaseline": { "type": ["integer", "number", "null"] },
                 "spRevised": { "type": ["integer", "number", "null"] },
+                "spLabel": { "type": ["integer", "number", "null"] },
+                "spEffective": { "type": ["integer", "number", "null"] },
+                "spSource": {
+                  "type": ["string", "null"],
+                  "enum": ["revised", "baseline", "draft", "label", "bug", "none", null]
+                },
                 "dueDate": { "type": ["string", "null"] },
                 "milestone": {
                   "type": ["object", "null"],

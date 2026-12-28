@@ -207,7 +207,7 @@ def _compute_drift(
             if not prev_issue:
                 continue
 
-            for field in ("spBaseline", "spRevised", "stage", "priority"):
+            for field in ("spDraft", "spBaseline", "spRevised", "spEffective", "stage", "priority"):
                 old_val = prev_issue.get(field)
                 new_val = issue.get(field)
                 if old_val != new_val:
@@ -255,10 +255,15 @@ def _mock_satellites() -> dict[str, Any]:
                     "id": 12,
                     "title": "Lock brand visual guidelines",
                     "state": "opened",
+                    "issueType": "feature",
                     "stage": "Development",
                     "priority": "prio:high",
+                    "spDraft": 5,
                     "spBaseline": 5,
                     "spRevised": None,
+                    "spLabel": 5,
+                    "spEffective": 5,
+                    "spSource": "baseline",
                     "dueDate": "2027-01-10",
                     "milestone": {"title": "M1", "dueDate": "2027-01-12"},
                     "assignees": ["wladimir_l_com"],
@@ -277,10 +282,15 @@ def _mock_satellites() -> dict[str, Any]:
                     "id": 15,
                     "title": "Launch ecosystem landing page",
                     "state": "opened",
+                    "issueType": "feature",
                     "stage": "DevBacklog",
                     "priority": "prio:high",
+                    "spDraft": 8,
                     "spBaseline": 8,
                     "spRevised": None,
+                    "spLabel": 8,
+                    "spEffective": 8,
+                    "spSource": "baseline",
                     "dueDate": "2027-01-20",
                     "milestone": {"title": "v1.0", "dueDate": "2027-01-22"},
                     "assignees": ["wladimir_l_com"],
@@ -363,8 +373,30 @@ def cmd_sync(
             for issue in raw_issues:
                 iid = issue.get("id")
                 est = estimates.get(str(iid), {})
+                sp_draft = est.get("spDraft") if est.get("spDraft") is not None else issue.get("spDraft")
                 sp_base = est.get("spBaseline") if est.get("spBaseline") is not None else issue.get("spBaseline")
                 sp_rev = est.get("spRevised") if est.get("spRevised") is not None else issue.get("spRevised")
+                sp_label = issue.get("spLabel")
+                issue_type = issue.get("issueType")
+                if issue_type == "bug":
+                    sp_eff: int | float | None = 0
+                    sp_src = "bug"
+                elif sp_rev is not None:
+                    sp_eff = sp_rev
+                    sp_src = "revised"
+                elif sp_base is not None:
+                    sp_eff = sp_base
+                    sp_src = "baseline"
+                elif sp_draft is not None:
+                    sp_eff = sp_draft
+                    sp_src = "draft"
+                elif sp_label is not None:
+                    sp_eff = sp_label
+                    sp_src = "label"
+                else:
+                    sp_eff = None
+                    sp_src = "none"
+
                 assignees = list(issue.get("assignees", []))
                 canonical = _resolve_canonical_assignees(assignees, team)
                 merged_issues.append(
@@ -372,10 +404,15 @@ def cmd_sync(
                         "id": iid,
                         "title": issue.get("title", ""),
                         "state": issue.get("state", "opened"),
+                        "issueType": issue_type,
                         "stage": issue.get("stage"),
                         "priority": issue.get("priority"),
+                        "spDraft": sp_draft,
                         "spBaseline": sp_base,
                         "spRevised": sp_rev,
+                        "spLabel": sp_label,
+                        "spEffective": sp_eff,
+                        "spSource": sp_src,
                         "dueDate": issue.get("dueDate"),
                         "milestone": issue.get("milestone"),
                         "assignees": assignees,

@@ -9,7 +9,7 @@ from typing import Any
 
 
 def read_estimates_map(repo_path: Path) -> dict[str, dict[str, Any]]:
-    """Read docs/metrics/estimates.jsonl and return latest spBaseline/spRevised per issue_iid."""
+    """Read docs/metrics/estimates.jsonl and return latest spDraft/spBaseline/spRevised per issue_iid."""
     ledger = repo_path / "docs" / "metrics" / "estimates.jsonl"
     if not ledger.is_file():
         return {}
@@ -27,8 +27,16 @@ def read_estimates_map(repo_path: Path) -> dict[str, dict[str, Any]]:
         if issue_id is None:
             continue
         key = str(issue_id)
-        rec = estimates.setdefault(key, {"spBaseline": None, "spRevised": None})
+        rec = estimates.setdefault(key, {"spDraft": None, "spBaseline": None, "spRevised": None})
         event = entry.get("event")
+        if event == "draft":
+            draft_val = entry.get("sp_draft")
+            if draft_val is None:
+                draft_val = entry.get("sp")
+            if draft_val is not None:
+                rec["spDraft"] = draft_val
+        elif entry.get("sp_draft") is not None:
+            rec["spDraft"] = entry.get("sp_draft")
         if event == "baseline" or (rec["spBaseline"] is None and entry.get("sp_baseline") is not None):
             rec["spBaseline"] = entry.get("sp_baseline", entry.get("sp"))
         if event == "revised" or entry.get("sp_revised") is not None:
