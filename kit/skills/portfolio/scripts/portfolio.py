@@ -16,6 +16,12 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from gitlab_adapter import fetch_gitlab_issues  # noqa: E402
 from local_adapter import read_local_satellite  # noqa: E402
+from cpm_engine import CycleError, compute_cpm  # noqa: E402
+from prioritize import apply_prioritization, compute_prioritization  # noqa: E402
+from resource_conflicts import detect_resource_conflicts  # noqa: E402
+from roadmap_html import render_roadmap_html  # noqa: E402
+from roadmap_md import render_roadmap_md  # noqa: E402
+from roadmap_svg import render_roadmap_svg  # noqa: E402
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -412,6 +418,93 @@ def cmd_sync(
     }
 
 
+def _mock_objectives() -> dict[str, Any]:
+    return {
+        "schemaVersion": 1,
+        "objectives": [
+            {
+                "id": "OBJ-1",
+                "title": "Launch ShuhariSpec Ecosystem",
+                "weight": 100,
+                "targetDate": "2027-02-15",
+                "items": [
+                    {"satellite": "brand-and-ops", "issueId": 12, "kind": "epic"},
+                    {"satellite": "content-studio", "issueId": 15, "kind": "epic"},
+                ],
+            }
+        ],
+        "dependencies": [
+            {
+                "from": {"satellite": "brand-and-ops", "issueId": 12},
+                "to": {"satellite": "content-studio", "issueId": 15},
+                "type": "blocks",
+                "note": "Brand guide must be locked before landing page",
+            }
+        ],
+    }
+
+
+def _load_hub_inputs(repo: Path, mock: bool = False) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    cfg = _load_project_config(repo)
+    if mock:
+        snap = {
+            "schemaVersion": 1,
+            "capturedAt": "2026-12-28T20:00:00Z",
+            "hub": cfg.get("projectName", repo.name),
+            "satellites": _mock_satellites(),
+            "drift": {"comparedTo": None, "changes": []},
+        }
+        return cfg, _mock_objectives(), snap
+
+    obj_path = repo / "docs" / "portfolio" / "objectives.json"
+    objectives = _read_json(obj_path) if obj_path.is_file() else {"schemaVersion": 1, "objectives": [], "dependencies": []}
+    _, snap = _find_latest_snapshot(repo / "docs" / "portfolio" / "snapshots")
+    if snap is None:
+        raise FileNotFoundError("No portfolio snapshot found. Run `/portfolio sync` first or pass `--mock`.")
+    return cfg, objectives, snap
+
+
+def cmd_prioritize(repo: Path, apply: bool = False, confirmed: bool = False, mock: bool = False) -> dict[str, Any]:
+    cfg, objectives, snap = _load_hub_inputs(repo, mock=mock)
+    cpm = compute_cpm(objectives, snap)
+    conflicts = detect_resource_conflicts(cpm, cfg)
+    plan = compute_prioritization(cpm, cfg)
+    applied = apply_prioritization(plan, confirmed=confirmed) if apply else {"applied": False, "dryRun": True}
+    return {
+        "action": "prioritize",
+        "criticalPathKeys": cpm["criticalPathKeys"],
+        "conflicts": conflicts,
+        "plan": plan,
+        "execution": applied,
+    }
+
+
+def cmd_roadmap(repo: Path, lang: str = "en", mock: bool = False) -> dict[str, Any]:
+    cfg, objectives, snap = _load_hub_inputs(repo, mock=mock)
+    cpm = compute_cpm(objectives, snap)
+    conflicts = detect_resource_conflicts(cpm, cfg)
+    plan = compute_prioritization(cpm, cfg)
+
+    svg_text = render_roadmap_svg(cpm, conflicts=conflicts, lang=lang)
+    md_text = render_roadmap_md(cpm, conflicts=conflicts, prioritization=plan, lang=lang)
+    html_text = render_roadmap_html(cpm, snap, objectives, conflicts, plan, svg_markup=svg_text, lang=lang)
+
+    svg_path = repo / "docs" / "portfolio" / "roadmap.svg"
+    md_path = repo / "docs" / "portfolio" / "ROADMAP.md"
+    html_path = repo / "reports" / "portfolio-roadmap.html"
+    for p, content in ((svg_path, svg_text), (md_path, md_text), (html_path, html_text)):
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+
+    return {
+        "action": "roadmap",
+        "capturedAt": cpm["capturedAt"],
+        "criticalPathDurationDays": cpm["criticalPathDurationDays"],
+        "conflictCount": len(conflicts),
+        "outputs": {"html": str(html_path), "svg": str(svg_path), "md": str(md_path)},
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="ShuhariSpec /portfolio governance CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -436,6 +529,19 @@ def main(argv: list[str] | None = None) -> int:
     p_sync.add_argument("--offline", action="store_true", help="Skip remote API calls")
     p_sync.add_argument("--mock", action="store_true", help="Generate mock 2-satellite snapshot")
     p_sync.add_argument("--json", action="store_true", help="Print full JSON result")
+
+    p_prio = sub.add_parser("prioritize", help="Rank items by objective weight & CPM, with 1 OK Gate --apply")
+    p_prio.add_argument("--repo", default=".", help="Hub repository path")
+    p_prio.add_argument("--apply", action="store_true", help="Apply priority swaps across satellites")
+    p_prio.add_argument("--yes", action="store_true", help="Explicit 1 OK confirmation for --apply")
+    p_prio.add_argument("--mock", action="store_true", help="Use mock snapshot & objectives")
+    p_prio.add_argument("--json", action="store_true", help="Print full JSON result")
+
+    p_road = sub.add_parser("roadmap", help="Generate Dual-View HTML, deterministic SVG, and Markdown roadmap")
+    p_road.add_argument("--repo", default=".", help="Hub repository path")
+    p_road.add_argument("--lang", default="en", choices=["en", "pt-BR"], help="Output language")
+    p_road.add_argument("--mock", action="store_true", help="Use mock snapshot & objectives")
+    p_road.add_argument("--json", action="store_true", help="Print full JSON result")
 
     args = parser.parse_args(argv)
     repo = Path(args.repo).resolve()
@@ -463,6 +569,23 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(res, indent=2))
         else:
             print(f"[OK] Snapshot written: {res['snapshotPath']} ({res['satelliteCount']} satellites, {res['driftCount']} drift changes)")
+        return 0
+    if args.command in ("prioritize", "roadmap"):
+        try:
+            res = (
+                cmd_prioritize(repo, apply=args.apply, confirmed=args.yes, mock=args.mock)
+                if args.command == "prioritize"
+                else cmd_roadmap(repo, lang=args.lang, mock=args.mock)
+            )
+        except (CycleError, FileNotFoundError) as exc:
+            print(f"[ERROR] {exc}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(res, indent=2))
+        elif args.command == "prioritize":
+            print(f"[OK] Ranked {len(res['plan']['ranked'])} items; {res['plan']['mutationCount']} priority swap(s) proposed.")
+        else:
+            print(f"[OK] Roadmap generated: {res['outputs']['html']} | {res['outputs']['svg']} | {res['outputs']['md']}")
         return 0
     return 1
 
