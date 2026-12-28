@@ -25,6 +25,7 @@ version: 1.0.0
 
 ### 2. Tool Selection Interview (Project-Scoped)
 Ask only what could not be auto-detected (or confirm detected defaults):
+- **Role:** `standalone` (default single-repo project), `hub` (central portfolio governance repository), or `satellite` (product/content repo governed by a Hub). If the user is managing multiple related repositories and no Hub exists yet, **propose bootstrapping a dedicated Hub repository (local-first)** before/alongside satellites.
 - **Profile:** `app` (deployed application with integration/staging branches) vs. `toolkit` (library/CLI/kit)
 - **Working Language:** `en` or `pt-BR` (for generated User Stories and feature specs)
 - **Kanban Provider:** `gitlab`, `github`, `jira`, `azure`, `linear`, or `none` (+ project slug/URL)
@@ -41,11 +42,15 @@ Present a clear table of **Current State vs. Target State** and the exact change
 Wait for explicit user confirmation before writing.
 
 ### 4. Apply & Progressive Memory Bootstrap
-1. Run `node <shuharispec-root>/bin/cli.js init --target <target-path>` (project-only mode: creates only `.agents/memory/` starters and `docs/` scaffolding without copying kit skills).
-2. Write `.agents/project-config.json` conforming to `.agents/schemas/project-config.schema.json`.
-3. Update `.agents/memory/MEMORY.md` and `.agents/memory/project-conventions.md` with the detected stack, build/test commands, and chosen tools.
-4. Leave deep reverse-engineering of legacy features on-demand via `/refin photo` (do not block setup by scanning every legacy file).
-5. **Optional Team & Communication Map (`/team`):** Offer to initialize `.agents/team-map.json` (and ensure `.gitignore` ignores `.agents/team-contacts.local.json`) via `python <shuharispec-root>/.agents/scripts/generate_team_map.py --repo <target-path> --init` or import existing team members from another ShuhariSpec repo via `--import-user <source> --id <user-id>`.
+1. Run `node <shuharispec-root>/bin/cli.js init --target <target-path> [--role standalone|hub|satellite]` (project-only mode: creates only `.agents/memory/`, `docs/` scaffolding, and `docs/portfolio/` when `--role hub`, without copying kit skills).
+2. Write `.agents/project-config.json` conforming to `.agents/schemas/project-config.schema.json` (including `role`, and `hub` / `portfolio` when applicable).
+3. **Local-First Hub Bootstrap (when `role == "hub"` or user accepts Hub proposal):**
+   - Initialize the Hub directory locally (`shuharispec init --role hub --target <hub-path>` or `/portfolio init --repo <hub-path>`) with **zero kit replication**.
+   - If the Hub repository does not yet exist on the remote Git host, print ready-to-run `git init` / `glab repo create` commands and wait for **1 explicit confirmation** before executing any remote repo creation.
+   - Link satellites via `/portfolio link --satellite <id> [--local-path <path>] [--provider <provider>] [--project <slug>]`.
+4. Update `.agents/memory/MEMORY.md` and `.agents/memory/project-conventions.md` with the detected stack, build/test commands, and chosen tools.
+5. Leave deep reverse-engineering of legacy features on-demand via `/refin photo` (do not block setup by scanning every legacy file).
+6. **Optional Team & Communication Map (`/team`):** Offer to initialize `.agents/team-map.json` (and ensure `.gitignore` ignores `.agents/team-contacts.local.json`) via `python <shuharispec-root>/.agents/scripts/generate_team_map.py --repo <target-path> --init` or import existing team members from another ShuhariSpec repo via `--import-user <source> --id <user-id>`.
 
 ### 5. Modular Adapters (Opt-In, Driven by `project-config.json`)
 Only run adapters for tools enabled in `.agents/project-config.json` (skip cleanly when `kanban.provider` is `"none"` or another provider):

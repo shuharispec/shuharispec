@@ -109,6 +109,83 @@
         }
       },
       "additionalProperties": true
+    },
+    "role": {
+      "type": "string",
+      "enum": ["standalone", "hub", "satellite"],
+      "default": "standalone",
+      "description": "Repository governance role: standalone, central portfolio hub, or satellite."
+    },
+    "hub": {
+      "type": "object",
+      "description": "Reference to the parent governance Hub when role is 'satellite'.",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "localPath": { "type": "string" },
+        "kanban": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "enum": ["gitlab", "github", "jira", "azure", "linear", "none"]
+            },
+            "project": { "type": "string" },
+            "url": { "type": "string" }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "portfolio": {
+      "type": "object",
+      "description": "Portfolio configuration when role is 'hub'.",
+      "properties": {
+        "satellites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "name": { "type": "string" },
+              "localPath": { "type": "string" },
+              "kanban": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": ["gitlab", "github", "jira", "azure", "linear", "none"]
+                  },
+                  "project": { "type": "string" },
+                  "url": { "type": "string" }
+                },
+                "additionalProperties": true
+              },
+              "velocitySpPerWeek": { "type": "number", "minimum": 0 }
+            },
+            "additionalProperties": true
+          }
+        },
+        "resourceLimits": {
+          "type": "object",
+          "properties": {
+            "defaultWipLimit": { "type": "integer", "minimum": 1, "default": 2 },
+            "perUser": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "wipLimit": { "type": "integer", "minimum": 1 }
+                },
+                "additionalProperties": true
+              }
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
     }
   },
   "additionalProperties": true
