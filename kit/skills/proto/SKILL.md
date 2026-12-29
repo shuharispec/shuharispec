@@ -16,7 +16,7 @@ $ARGUMENTS
 
 Drives both the **Prototype** Kanban stage (`ProtBacklog` -> `Prototype` -> `DevBacklog`) and the **project-agnostic UI Prototyping & Design System Engine**, reading `prototype-rules.md`, `DESIGN.md`, and `COMPONENTS.md` to build consistent UI screens, Living Showcases, and 4-state mocked prototypes before backend API development.
 
-**Governance:** Follows `.agents/rules/kanban-workflow.md` and `.agents/rules/gitlab-kanban.md`.
+**Governance:** Follows `<plugin-root>/rules/kanban-workflow.md` and `<plugin-root>/rules/gitlab-kanban.md`.
 **Upstream Guardrail:** Validate fields, states, and contracts with mocked data before backend API development — never mutate `docs/features/` during `Prototype`.
 **Autonomy (Hybrid):** `init`, `start`, `build`, `open`, `check`, `simplex`, and `navegacao` execute automatically; `finish` presents the pre-flight checklist + exact remote actions and waits for **1 explicit confirmation**.
 
@@ -112,5 +112,5 @@ Verify all Pre-Flight criteria:
 2. Present the **Finish Plan**:
    - Conventional Commit (`feat(#<id>): add validated UI prototype`) & `git push -u origin proto/<id>-<slug>`.
    - Open MR targeting `main` (`Refs #<id>`) to transition `Prototype` -> `DevBacklog` (+ sync `main -> dev` after merge).
-   - Post concise **`[Proto]`** handoff note on `#<id>` (validated screens, state coverage, API contract notes for Dev, reminder to strip `MockStateService` and apply Progressive Slot Gating before `QABacklog`). For an **Epic-Level Prototype**, include the `Screen/Slot -> Child Issue` map and unblock/route child delivery issues directly to `DevBacklog`. If `.agents/team-map.json` exists, run `python .agents/scripts/generate_team_map.py --handoff "Prototype -> DevBacklog" --issue <id>` for public `@mentions` and optional external drafts at the `1 OK Gate`.
+   - Post concise **`[Proto]`** handoff note on `#<id>` (validated screens, state coverage, API contract notes for Dev, reminder to strip `MockStateService` and apply Progressive Slot Gating before `QABacklog`). For an **Epic-Level Prototype**, include the `Screen/Slot -> Child Issue` map and unblock/route child delivery issues directly to `DevBacklog`. If `.agents/team-map.json` exists, run `python <plugin-root>/scripts/generate_team_map.py --handoff "Prototype -> DevBacklog" --issue <id>` for public `@mentions` and optional external drafts at the `1 OK Gate`.
 3. Wait for **1 explicit user OK**, then execute remote actions.

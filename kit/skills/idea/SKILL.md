@@ -16,7 +16,7 @@ $ARGUMENTS
 
 Drives the **Discovery** stage (`Open` -> `RefinBacklog`) for Business Stakeholders and Product Owners. Grounds new ideas in the current **Living Feature Specs** (`docs/features/`) before creating Kanban items.
 
-**Governance:** Follows `.agents/rules/kanban-workflow.md` and `.agents/rules/gitlab-kanban.md`.
+**Governance:** Follows `<plugin-root>/rules/kanban-workflow.md` and `<plugin-root>/rules/gitlab-kanban.md`.
 **Autonomy (Hybrid):** `start` runs automatically in chat; `capture` presents the drafted issue and waits for **1 explicit confirmation** before creating/updating on the Kanban board.
 
 ---

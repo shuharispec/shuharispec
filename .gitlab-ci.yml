@@ -36,6 +36,7 @@ test:unit:
   script:
     - node --test bin/cli.test.js
     - python3 -m unittest discover -s scripts/ci -p "test_*.py"
+    - python3 scripts/ci/check_plugin_paths.py --root .
     - python3 scripts/ci/release.py check-manifests --root .
 
 pack:smoke:

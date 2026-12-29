@@ -16,7 +16,7 @@ $ARGUMENTS
 
 Drives the **Release Pipeline** (`Done` -> `StagingBacklog` -> `StagingValidation` -> `StagingValidated` -> `PreProdBacklog` -> `PreProdValidation` -> `PreProdValidated` -> `Closed`) and **Emergency Production Hotfixes**.
 
-**Governance:** Follows `.agents/rules/kanban-workflow.md`, `.agents/rules/gitlab-kanban.md`, and `.agents/skills/deployment-procedures/SKILL.md`.
+**Governance:** Follows `<plugin-root>/rules/kanban-workflow.md`, `<plugin-root>/rules/gitlab-kanban.md`, and `the deployment-procedures companion skill (if installed)`.
 **Role-Gated Stage Chaining:** Before running `staging`, `validate`, `rc`, or `prod` on an issue in an earlier stage, run `stage_chain.py --repo . --issue <id> --target-cmd "release <subcmd>" --json`. If `allowed: false`, halt immediately (missing role, missing `.agents/team-map.json`, or unverified intermediate deliverable). If authorized, execute all non-skippable intermediate guards (`/verify`, `/refin sync`, `/qa check`, 5-Phase Safety Check before `prod`), preserve Feature-Branch Promotion (`feature/* -> dev -> main` + `main -> dev` + tags), and bundle KPI anchor stamps (`Refin`, `Done`) + `[Flow/Chain]` note under the `1 OK Gate`.
 **Safety Rule (MANDATORY):** Every promotion, selective merge, branch deletion, tag push, or production deploy **MUST** present a pre-flight summary + exact Git/CI/GitLab commands and receive **explicit human confirmation** before executing.
 
@@ -81,7 +81,7 @@ Guides Business/PO homologation in `Staging` or `PreProd`:
 1. Verify all release issues are in `PreProdValidated` (none `Blocked`) and confirm repository version manifests on `main` already match `X.Y.Z` (halt immediately on mismatch).
 2. Run the **5-Phase Deployment Safety Check** (`deployment-procedures`): Prepare, Backup verified, Rollback plan ready (previous `vX.Y.Z` tag), Monitoring ready.
 3. Generate concise **Release Notes** from `/photo --diff <prev-prod-tag>..main` (excluding pre-release QA bugs).
-4. Present exact `git tag -a <vX.Y.Z> -m "..."` + `git push origin <vX.Y.Z>` commands (and if `.agents/team-map.json` exists, run `python .agents/scripts/generate_team_map.py --handoff "Release Prod"` to include public `@mentions` and optional external release notification drafts) and **wait for Explicit Human OK** (never dispatch external skills without explicit approval; never paste `.team-contacts.local.json` into GitLab notes).
+4. Present exact `git tag -a <vX.Y.Z> -m "..."` + `git push origin <vX.Y.Z>` commands (and if `.agents/team-map.json` exists, run `python <plugin-root>/scripts/generate_team_map.py --handoff "Release Prod"` to include public `@mentions` and optional external release notification drafts) and **wait for Explicit Human OK** (never dispatch external skills without explicit approval; never paste `.team-contacts.local.json` into GitLab notes).
 5. After push (`deploy:prod` + `sync_kanban.py` -> `Closed`), **verify the tag CI pipeline finishes green** and prompt post-deploy verification (health checks, logs, key flows).
 
 ---

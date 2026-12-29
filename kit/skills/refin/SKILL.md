@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 
 # /refin - Requirements Analyst, Refinement & Living Specs Engine
 
-> **Core Governance:** Follows `.agents/rules/kanban-workflow.md` (tool-agnostic Kanban lifecycle, Living Feature Specs vs. Delta refinement, and environment-synchronized photos).
+> **Core Governance:** Follows `<plugin-root>/rules/kanban-workflow.md` (tool-agnostic Kanban lifecycle, Living Feature Specs vs. Delta refinement, and environment-synchronized photos).
 > **Language:** ShuhariSpec core is documented in **English**. If the active project configures a working language override (e.g., `pt-BR` in its project rules or `project-conventions.md`), localize generated User Stories, Gherkin scenarios, and feature specs into that language.
 
 The `/refin` skill operates as an interactive Requirements Analyst & PO assistant. It cleanly separates:
@@ -22,9 +22,9 @@ The `/refin` skill operates as an interactive Requirements Analyst & PO assistan
 
 | Artifact | Format | Canonical Template |
 | :--- | :--- | :--- |
-| **Living Feature Spec ("Photo")** | Elastic 2-level current behavior (`Purpose`, `Actors`, `Consolidated BDD`, `Business Rules`, `Interfaces/UI`; history via `git log`) | `.agents/skills/refin/resources/feature-spec-living.md` |
-| **Functional / Business Story ("Delta")** | Connextra (`As a / I want / So that`) + `Target Living Feature Spec` + `Delta (Added / Modified / Removed)` + BDD Gherkin + Business Rules + Out of Scope + INVEST | `.agents/skills/refin/resources/user-story-functional.md` |
-| **Technical Story / Chore** | `Objective` + `Motivation / Impact` + `Technical Scope & Constraints` + `DoD Checklist` | `.agents/skills/refin/resources/user-story-technical.md` |
+| **Living Feature Spec ("Photo")** | Elastic 2-level current behavior (`Purpose`, `Actors`, `Consolidated BDD`, `Business Rules`, `Interfaces/UI`; history via `git log`) | `<plugin-root>/skills/refin/resources/feature-spec-living.md` |
+| **Functional / Business Story ("Delta")** | Connextra (`As a / I want / So that`) + `Target Living Feature Spec` + `Delta (Added / Modified / Removed)` + BDD Gherkin + Business Rules + Out of Scope + INVEST | `<plugin-root>/skills/refin/resources/user-story-functional.md` |
+| **Technical Story / Chore** | `Objective` + `Motivation / Impact` + `Technical Scope & Constraints` + `DoD Checklist` | `<plugin-root>/skills/refin/resources/user-story-technical.md` |
 
 ---
 
@@ -36,7 +36,7 @@ The `/refin` skill operates as an interactive Requirements Analyst & PO assistan
 **Actions:**
 1. **Glossary & Meeting Source of Truth Intake:**
    - Read `docs/glossary.md` (fallback `docs/glossario.md`) if present to keep domain terminology consistent.
-   - If the input is a **raw `.vtt` / meeting transcript**, delegate persistence first to **`/meeting ingest`** (`.agents/skills/meeting/SKILL.md`) so the raw file is archived only in gitignored `.private/transcripts/` and a clean `status: draft` record is written to `docs/meetings/YYYY-MM-DD-<slug>.md`.
+   - If the input is a **raw `.vtt` / meeting transcript**, delegate persistence first to **`/meeting ingest`** (`<plugin-root>/skills/meeting/SKILL.md`) so the raw file is archived only in gitignored `.private/transcripts/` and a clean `status: draft` record is written to `docs/meetings/YYYY-MM-DD-<slug>.md`.
    - If the input is a `docs/meetings/*.md` file (or topic), also inspect `docs/meetings/README.md` for related `status: approved` decisions (`DEC-*`) so refinement honors prior governance/scope agreements.
 2. **Living Photo Discovery (`docs/features/` first):**
    - Scan `docs/features/`. For composite domain folders, read `_index.md` first and load only the affected `<capability>.md` files to keep context lean.
@@ -78,7 +78,7 @@ The `/refin` skill operates as an interactive Requirements Analyst & PO assistan
 **Goal:** Publish or update refined stories on the active project's Kanban board using the project-configured provider.
 
 **Actions:**
-1. **Detect Project Kanban Provider:** Check the active project's rules/skills (e.g., `.agents/rules/gitlab-kanban.md` + `gitlab-issues` for GitLab, or the configured Jira/GitHub/Azure DevOps adapter). If no provider is configured, output the formatted story Markdown and ask how the user wants to publish it.
+1. **Detect Project Kanban Provider:** Check the active project's rules/skills (e.g., `<plugin-root>/rules/gitlab-kanban.md` + `gitlab-issues` for GitLab, or the configured Jira/GitHub/Azure DevOps adapter). If no provider is configured, output the formatted story Markdown and ask how the user wants to publish it.
 2. **Check for Duplicates:** Query open board items before creating a new issue.
 3. **Apply Language Override:** If the project specifies a working language (e.g., `pt-BR`), ensure the issue title, Connextra narrative, Delta labels, and Gherkin scenarios (`Dado que / Quando / Entao`) match that language.
 4. **Publish & Transition:** Create or update the issue on the board, attach `Target Living Feature Spec`, `Parent Prototype: #<epic-id>` (for child delivery slices), and transient `docs/specs/issue-<id>.md` reference (if applicable), and transition the stage (`RefinBacklog` -> `Refin` -> `ProtBacklog` or `DevBacklog`) with a `[Refin]` handoff note.
@@ -143,7 +143,7 @@ Drives the **Refinement** stage (`RefinBacklog` -> `Refin` -> `ProtBacklog` or `
 
 ### `/refin check` *(Automatic)*
 1. **Format Check:** Functional stories follow Connextra + Target Living Feature Spec + Delta (`Added / Modified / Removed`) + happy-path & edge-case Gherkin + Business Rules + Out of Scope; Technical stories follow Objective + Impact + Scope + DoD.
-2. **INVEST & Deterministic Fibonacci Sizing (`/estimates`):** Independent, testable, and scored via `.agents/skills/estimates/scripts/estimate_sp.py score` (`D1–D4 >= 0` -> infinite Fibonacci `sp:1..sp:89+`; `type:bug` carries no `sp:*` label). Include the `D1..D4` calculation memory and anchor reference, locking `sp_baseline` (`--event baseline`) in `docs/metrics/estimates.jsonl` and applying the `sp:<N>` Kanban label during `/refin finish` (preserving any earlier `event: draft` entry for Cone of Uncertainty tracking).
+2. **INVEST & Deterministic Fibonacci Sizing (`/estimates`):** Independent, testable, and scored via `<plugin-root>/skills/estimates/scripts/estimate_sp.py score` (`D1–D4 >= 0` -> infinite Fibonacci `sp:1..sp:89+`; `type:bug` carries no `sp:*` label). Include the `D1..D4` calculation memory and anchor reference, locking `sp_baseline` (`--event baseline`) in `docs/metrics/estimates.jsonl` and applying the `sp:<N>` Kanban label during `/refin finish` (preserving any earlier `event: draft` entry for Cone of Uncertainty tracking).
 3. **UI-First & Epic-Level Prototype Check:** Confirm `needs-prototype: true` for UI changes (routes to `ProtBacklog`). For multi-capability domains sharing screens/modals, prefer **1 Epic-Level Prototype issue** (`Screen/Slot -> Child Issue` map) plus **Child Delivery issues** (`Parent Prototype: #<epic-id>`, `needs-prototype: false`).
 4. **Upstream Guardrail:** Confirm `git diff --name-only` contains **zero** edits under `docs/features/`.
 

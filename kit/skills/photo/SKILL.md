@@ -16,7 +16,7 @@ $ARGUMENTS
 
 Fast read-only support command to inspect what a domain currently does in any environment (`local`, `dev`, `staging`, `preprod`, `prod`, or any Git ref) or compare functional changes between two environments — without switching Git branches.
 
-Delegates directly to **`/refin photo`** in `.agents/skills/refin/SKILL.md`.
+Delegates directly to **`/refin photo`** in `<plugin-root>/skills/refin/SKILL.md`.
 
 ---
 
