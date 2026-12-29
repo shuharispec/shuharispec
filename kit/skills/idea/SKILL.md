@@ -48,5 +48,6 @@ Drives the **Discovery** stage (`Open` -> `RefinBacklog`) for Business Stakehold
 1. Draft a concise Kanban issue (`type:feature` or `type:chore` + `prio:high|medium|low`) targeting either:
    - `Open` (needs further brainstorm), or
    - `RefinBacklog` (ready for PO/Tech Lead refinement, with `[PO]` prioritization note).
-2. Present the drafted title, description, labels, and exact `glab issue create` command.
-3. Wait for **1 explicit user OK**, then create the issue and report its URL and ID.
+2. *(Optional, non-blocking)* Offer a preliminary `draft` `D1–D4` estimate via `estimate_sp.py score --issue <id> ... --event draft` so the item enters `/portfolio` Cone of Uncertainty forecasts without locking `sp_baseline` or applying any `sp:*` Kanban label.
+3. Present the drafted title, description, labels, and exact `glab issue create` command.
+4. Wait for **1 explicit user OK**, then create the issue and report its URL and ID.

@@ -120,6 +120,33 @@ class TestKanbanKpi(unittest.TestCase):
         )
         self.assertIsNone(gitlab_env.parse_gitlab_remote_url(""))
 
+    def test_kpi_ignores_unlabeled_draft_estimates(self) -> None:
+        import dashboard_v2
+
+        now = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
+        issues = [
+            {
+                "iid": 10,
+                "title": "Draft-only issue without sp:* label",
+                "state": "opened",
+                "labels": ["RefinBacklog", "type:feature", "prio:high"],
+                "created_at": "2026-12-27T00:00:00Z",
+            },
+            {
+                "iid": 11,
+                "title": "Done issue with committed sp:8 label",
+                "state": "closed",
+                "labels": ["Done", "type:feature", "prio:high", "sp:8"],
+                "created_at": "2026-12-26T00:00:00Z",
+                "closed_at": "2026-12-28T00:00:00Z",
+            },
+        ]
+        kpis = kanban_kpi.compute_kpis(issues, {}, [], now)
+        fib = dashboard_v2.compute_fibonacci_metrics(issues, kpis["per_issue_metrics"], now)
+        self.assertEqual(fib["completed_sp"], 8)
+        self.assertEqual(fib["open_sp"], 0)
+        self.assertNotIn(10, fib["sp_by_iid"])
+
 
 if __name__ == "__main__":
     unittest.main()

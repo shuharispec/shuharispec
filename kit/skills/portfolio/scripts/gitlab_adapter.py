@@ -5,10 +5,15 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import urllib.parse
 from pathlib import Path
 from typing import Any
+
+
+SP_LABEL_RE = re.compile(r"^sp:(\d+)$", re.IGNORECASE)
+TYPE_LABEL_RE = re.compile(r"^type:(feature|bug|chore|docs)$", re.IGNORECASE)
 
 
 KANBAN_STAGES = {
@@ -61,6 +66,18 @@ def normalize_gitlab_issue(raw: dict[str, Any]) -> dict[str, Any]:
     stage = next((lbl for lbl in labels if lbl in KANBAN_STAGES), None)
     priority = next((lbl for lbl in labels if lbl.startswith("prio:")), None)
 
+    sp_label: int | None = None
+    issue_type: str | None = None
+    for lbl in labels:
+        if sp_label is None:
+            m_sp = SP_LABEL_RE.match(lbl.strip())
+            if m_sp:
+                sp_label = int(m_sp.group(1))
+        if issue_type is None:
+            m_type = TYPE_LABEL_RE.match(lbl.strip())
+            if m_type:
+                issue_type = m_type.group(1).lower()
+
     milestone_raw = raw.get("milestone")
     milestone = None
     if isinstance(milestone_raw, dict) and milestone_raw.get("title"):
@@ -80,10 +97,15 @@ def normalize_gitlab_issue(raw: dict[str, Any]) -> dict[str, Any]:
         "id": raw.get("iid", raw.get("id")),
         "title": str(raw.get("title", "")),
         "state": str(raw.get("state", "opened")),
+        "issueType": issue_type,
         "stage": stage,
         "priority": priority,
+        "spDraft": None,
         "spBaseline": None,
         "spRevised": None,
+        "spLabel": sp_label,
+        "spEffective": None,
+        "spSource": None,
         "dueDate": raw.get("due_date"),
         "milestone": milestone,
         "assignees": assignees,

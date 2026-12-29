@@ -138,12 +138,12 @@ Drives the **Refinement** stage (`RefinBacklog` -> `Refin` -> `ProtBacklog` or `
 
 ### `/refin start <issue-id>` *(Automatic)*
 1. Read Kanban issue `#<id>` (`glab issue view <id>`), scan `docs/features/` (current photo), check `docs/glossary.md` + `docs/meetings/README.md` (`status: approved` decisions), and check open concurrent issues in the same domain.
-2. Cut branch `refin/<id>-<slug>` from clean `main` (if complex contracts/transient spec will be authored) and move `RefinBacklog` -> `Refin` atomically.
+2. Cut branch `refin/<id>-<slug>` from clean `main` (if complex contracts/transient spec will be authored) and move `RefinBacklog` -> `Refin` atomically. *(Optional early `draft` sizing may be recorded via `estimate_sp.py score --event draft` without applying `sp:*` labels.)*
 3. Output in chat: **Problem & Business Context**, **Current Living Photo (`docs/features/`) & Impacted Modules**, **Expected Delta (`Added / Modified / Removed`)**, and **Open Questions & Edge Cases** (pause for PO/Tech Lead answers).
 
 ### `/refin check` *(Automatic)*
 1. **Format Check:** Functional stories follow Connextra + Target Living Feature Spec + Delta (`Added / Modified / Removed`) + happy-path & edge-case Gherkin + Business Rules + Out of Scope; Technical stories follow Objective + Impact + Scope + DoD.
-2. **INVEST & Deterministic Fibonacci Sizing (`/estimates`):** Independent, testable, and scored via `.agents/skills/estimates/scripts/estimate_sp.py score` (`D1–D4 >= 0` -> infinite Fibonacci `sp:1..sp:89+`; `type:bug` carries no `sp:*` label). Include the `D1..D4` calculation memory and anchor reference, locking `sp_baseline` in `docs/metrics/estimates.jsonl` during `/refin finish`.
+2. **INVEST & Deterministic Fibonacci Sizing (`/estimates`):** Independent, testable, and scored via `.agents/skills/estimates/scripts/estimate_sp.py score` (`D1–D4 >= 0` -> infinite Fibonacci `sp:1..sp:89+`; `type:bug` carries no `sp:*` label). Include the `D1..D4` calculation memory and anchor reference, locking `sp_baseline` (`--event baseline`) in `docs/metrics/estimates.jsonl` and applying the `sp:<N>` Kanban label during `/refin finish` (preserving any earlier `event: draft` entry for Cone of Uncertainty tracking).
 3. **UI-First & Epic-Level Prototype Check:** Confirm `needs-prototype: true` for UI changes (routes to `ProtBacklog`). For multi-capability domains sharing screens/modals, prefer **1 Epic-Level Prototype issue** (`Screen/Slot -> Child Issue` map) plus **Child Delivery issues** (`Parent Prototype: #<epic-id>`, `needs-prototype: false`).
 4. **Upstream Guardrail:** Confirm `git diff --name-only` contains **zero** edits under `docs/features/`.
 

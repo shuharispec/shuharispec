@@ -24,7 +24,7 @@ Every non-bug Story is scored by **counting manipulated artifacts, rules, risks,
 
 ## 2. Lifecycle Rules (Pricing-Grade Stability)
 
-1. **Pre-Refin / Lean Inception (`event: "draft"`):** Preliminary sizing (T-Shirt or draft `D1..D4`); does **not** lock `sp_baseline`. Lean Inception sessions log `phase: "inception"` in `worklog.jsonl`, excluded from delivery `TCO / SP Done`.
+1. **Pre-Refin / Lean Inception (`event: "draft"`):** Preliminary sizing (`--event draft` writes `sp_draft` with `sp_baseline: null` and **no** `sp:*` Kanban label). Draft-only items are excluded from `budget` (unless `--include-drafts` is passed) and `TCO / SP Done`, while remaining visible to `/portfolio sync` for Cone of Uncertainty forecasting. Lean Inception sessions log `phase: "inception"` in `worklog.jsonl`, excluded from delivery `TCO / SP Done`.
 2. **End of `Refin` (`event: "baseline"`):** Locks `sp_baseline` in `docs/metrics/estimates.jsonl` and records calculation memory (`D1..D4` + anchor) in the `[Refin]` handoff note.
 3. **Post-`Prototype` (`event: "revised"`, optional):** Allowed **only** for approved scope changes (`--reason` required), preserving `sp_baseline` and recording `sp_revised` + scope drift.
 4. **`Dev` / `QA` / `Release` / `Done`:** SP is **frozen**. Technical difficulty or AI retries never increase SP.
@@ -35,14 +35,17 @@ Every non-bug Story is scored by **counting manipulated artifacts, rules, risks,
 ## 3. Sub-commands & CLI Engine (`estimate_sp.py`)
 
 ```text
-/estimates score <issue-id>    - Count D1..D4 (>= 0), map to nearest infinite Fibonacci + refin_hours, and lock sp_baseline in Refin
+/estimates score <issue-id>    - Count D1..D4 (>= 0), map to nearest infinite Fibonacci + refin_hours (--event draft|baseline)
 /estimates revise <issue-id>   - Revise SP post-Prototype for approved scope changes (preserves sp_baseline)
-/estimates audit [<issue-id>]  - Inspect estimates.jsonl history and Refin -> Prototype scope drift
-/estimates budget [<issue-id>] - Compute Dev (SP) + Refinement/Consulting (hours) budget using .env rates (COST_PER_SP & COST_HOURLY_CONSULTING)
+/estimates audit [<issue-id>]  - Inspect estimates.jsonl history, draft -> baseline delta, and Prototype scope drift
+/estimates budget [<issue-id>] - Compute Dev (SP) + Refinement/Consulting (hours) budget using .env rates (excludes drafts unless --include-drafts)
 /estimates report [<target>]   - Generate full 5-section executive scope, cost benchmark & schedule report + vector SVG Gantt
 ```
 
 ```bash
+# Record preliminary draft sizing during Open / Idea / RefinBacklog (no sp:* label, no baseline lock)
+python .agents/skills/estimates/scripts/estimate_sp.py score --issue 32 --d1 2 --d2 1.5 --d3 1 --d4 1.5 --event draft --reason "Initial discovery draft"
+
 # Lock baseline at end of Refin (with refinement tier: infra=1.0x, business=1.5x, regulatory=2.0x)
 python .agents/skills/estimates/scripts/estimate_sp.py score --issue 32 --d1 3 --d2 2 --d3 1 --d4 2 --event baseline --profile app --refin-tier business --anchor "#14" --reason "Initial Refin baseline lock"
 
