@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototype #14 — Portfolio Roadmap v2</title>
+  <style>
+    :root {
+      --bg: #0B1120; --surface: #111827; --surface-2: #162033; --border: #1E293B;
+      --border-strong: #334155; --text: #F8FAFC; --muted: #94A3B8;
+      --sky: #38BDF8; --amber: #F59E0B; --emerald: #10B981; --red: #EF4444; --cp: #F43F5E;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+    .wrap { max-width: 1520px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 16px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn, select { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn.active { border-color: var(--sky); background: rgba(56,189,248,0.16); color: var(--sky); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .exec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .exec-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+    .exec-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid; }
+    .pill.on_track { color: var(--emerald); border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.12); }
+    .pill.at_risk { color: var(--amber); border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.12); }
+    .pill.delayed { color: var(--red); border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.12); }
+    .pill.cp { color: var(--cp); border-color: rgba(244,63,94,0.45); background: rgba(244,63,94,0.16); }
+    .timeline-scroll { overflow-x: auto; position: relative; }
+    .gantt-inner { position: relative; min-width: 920px; }
+    .cal-header { display: grid; grid-template-columns: 240px 1fr; border-bottom: 1px solid var(--border-strong); padding-bottom: 6px; margin-bottom: 10px; font-size: 11px; color: var(--muted); }
+    .swimlane { display: grid; grid-template-columns: 240px 1fr; border-bottom: 1px solid var(--border); padding: 10px 0; }
+    .lane-track { position: relative; min-height: 44px; display: flex; flex-direction: column; gap: 8px; }
+    .bar-row { position: relative; height: 32px; }
+    .gantt-bar { position: absolute; height: 32px; border-radius: 7px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; border: 1.5px solid var(--sky); background: rgba(56,189,248,0.16); white-space: nowrap; overflow: hidden; }
+    .gantt-bar.dashed { border-style: dashed; border-color: var(--amber); background: rgba(245,158,11,0.12); }
+    .gantt-bar.cp { border-color: var(--cp); }
+    .ms-line { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--amber); pointer-events: none; }
+    .ms-line.on_track { border-left-color: var(--emerald); }
+    .ms-line.delayed { border-left-color: var(--red); }
+    .ms-tag { position: absolute; top: -14px; transform: translateX(-50%); font-size: 10px; font-weight: 700; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border-strong); white-space: nowrap; }
+    svg.dep-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1 style="margin:0;font-size:20px;">Prototype #14 — Portfolio Roadmap v2</h1>
+        <div class="muted">Executive Summary + Unified Calendar Zoom + Scoped Milestones + Yellow Dependencies</div>
+      </div>
+      <div class="controls">
+        <select id="mockStateSel" aria-label="Mock State">
+          <option value="filled">State: filled</option>
+          <option value="empty">State: empty</option>
+          <option value="loading">State: loading</option>
+          <option value="error">State: error</option>
+        </select>
+        <button class="btn active" data-zoom="fit">Ajustar</button>
+        <button class="btn" data-zoom="day">Dia</button>
+        <button class="btn" data-zoom="week">Semana</button>
+        <button class="btn" data-zoom="month">Mês</button>
+        <button class="btn active" id="grpObjBtn">Por Objetivo</button>
+        <button class="btn" id="grpSatBtn">Por Projeto</button>
+      </div>
+    </header>
+    <div id="app"></div>
+  </div>
+  <script src="./portfolio-roadmap.mock.js"></script>
+  <script>
+    const DATA = window.PORTFOLIO_ISSUE14_MOCK;
+    let uiState = { mock: "filled", zoom: "fit", groupBy: "objective", order: DATA.objectives.map(o => o.id) };
+
+    function render() {
+      const root = document.getElementById("app");
+      if (uiState.mock === "loading") { root.innerHTML = `<div class="card">Carregando snapshot do portfólio...</div>`; return; }
+      if (uiState.mock === "error") { root.innerHTML = `<div class="card" style="border-color:var(--red);color:var(--red);">Erro ao carregar snapshot: ciclo de dependência detectado.</div>`; return; }
+      if (uiState.mock === "empty") { root.innerHTML = `<div class="card">Nenhuma issue aberta encontrada nos satélites vinculados.</div>`; return; }
+
+      const objs = uiState.order.map(id => DATA.objectives.find(o => o.id === id));
+      const pxPerDay = { day: 44, week: 18, month: 7, fit: 0 }[uiState.zoom];
+      const totalDays = 22;
+      const trackWidthStyle = pxPerDay > 0 ? `width:${240 + totalDays * pxPerDay}px;` : `width:100%;`;
+
+      root.innerHTML = `
+        <div class="exec-grid">
+          ${objs.map((o, idx) => `
+            <div class="exec-card">
+              <div class="exec-top">
+                <strong>${o.id}: ${o.title}</strong>
+                <div style="display:flex;gap:4px;align-items:center;">
+                  <span class="pill ${idx === 0 ? "at_risk" : "on_track"}">${idx === 0 ? "🟡 Em Risco (draft)" : "🟢 No Prazo"}</span>
+                  <button class="btn" onclick="moveObj('${o.id}',-1)" ${idx === 0 ? "disabled" : ""}>↑</button>
+                  <button class="btn" onclick="moveObj('${o.id}',1)" ${idx === objs.length - 1 ? "disabled" : ""}>↓</button>
+                </div>
+              </div>
+              <div class="muted">${o.items.length} issues • Milestones: ${o.milestones.map(m => `${m.title} (${m.targetDate.slice(5)})`).join(" | ")}</div>
+            </div>`).join("")}
+        </div>
+        <div class="card timeline-scroll">
+          <div class="gantt-inner" id="ganttInner" style="${trackWidthStyle}">
+            <svg class="dep-overlay" id="depOverlay"></svg>
+            <div class="cal-header"><div>${uiState.groupBy === "objective" ? "Objetivo" : "Projeto"}</div><div>29/12 → 19/01 (Zoom: ${uiState.zoom})</div></div>
+            ${(uiState.groupBy === "objective" ? objs.map(o => ({
+              title: `${o.id}: ${o.title}`,
+              milestones: o.milestones,
+              items: DATA.issues.filter(i => i.objectiveId === o.id)
+            })) : Object.entries(DATA.satellites).map(([sid, s]) => ({
+              title: s.name,
+              milestones: [],
+              items: DATA.issues.filter(i => i.satellite === sid)
+            }))).map(lane => `
+              <div class="swimlane">
+                <div style="padding-right:10px;"><strong>${lane.title}</strong><div class="muted">${lane.items.length} item(s)</div></div>
+                <div class="lane-track">
+                  ${lane.milestones.map((m, mi) => `<div class="ms-line ${mi === 0 ? "at_risk" : "on_track"}" style="left:${35 + mi * 40}%;"><span class="ms-tag">🎯 ${m.title} (${m.targetDate.slice(5)})</span></div>`).join("")}
+                  ${lane.items.map((it, idx) => `
+                    <div class="bar-row">
+                      <div class="gantt-bar ${it.spSource !== "baseline" ? "dashed" : ""} ${it.isCriticalPath ? "cp" : ""}" data-key="${it.satellite}#${it.id}" style="left:${idx * 16}%;width:${Math.max(4, it.durationDays * 4.5)}%;">
+                        <span>#${it.id} ${it.title}</span>
+                        ${it.isCriticalPath ? '<span class="pill cp">CP</span>' : ''}
+                      </div>
+                    </div>`).join("")}
+                </div>
+              </div>`).join("")}
+          </div>
+        </div>`;
+      drawYellowDeps();
+    }
+
+    function drawYellowDeps() {
+      const wrap = document.getElementById("ganttInner"), svg = document.getElementById("depOverlay");
+      if (!wrap || !svg) return;
+      const r = wrap.getBoundingClientRect();
+      svg.setAttribute("viewBox", `0 0 ${r.width} ${r.height}`);
+      let paths = '<defs><marker id="arr-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#F59E0B"/></marker></defs>';
+      for (const d of DATA.dependencies) {
+        const f = wrap.querySelector(`[data-key="${d.from.satellite}#${d.from.issueId}"]`);
+        const t = wrap.querySelector(`[data-key="${d.to.satellite}#${d.to.issueId}"]`);
+        if (!f || !t) continue;
+        const r1 = f.getBoundingClientRect(), r2 = t.getBoundingClientRect();
+        const x1 = r1.right - r.left, y1 = r1.top + r1.height/2 - r.top, x2 = r2.left - r.left, y2 = r2.top + r2.height/2 - r.top;
+        const cx = (x1 + x2) / 2;
+        paths += `<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" fill="none" stroke="#F59E0B" stroke-width="1.8" marker-end="url(#arr-y)" />`;
+      }
+      svg.innerHTML = paths;
+    }
+
+    window.moveObj = (id, dir) => {
+      const idx = uiState.order.indexOf(id), swap = idx + dir;
+      if (swap >= 0 && swap < uiState.order.length) {
+        [uiState.order[idx], uiState.order[swap]] = [uiState.order[swap], uiState.order[idx]];
+        render();
+      }
+    };
+    document.getElementById("mockStateSel").addEventListener("change", e => { uiState.mock = e.target.value; render(); });
+    document.querySelectorAll("[data-zoom]").forEach(b => b.addEventListener("click", () => {
+      uiState.zoom = b.getAttribute("data-zoom");
+      document.querySelectorAll("[data-zoom]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      render();
+    }));
+    document.getElementById("grpObjBtn").addEventListener("click", () => { uiState.groupBy = "objective"; render(); });
+    document.getElementById("grpSatBtn").addEventListener("click", () => { uiState.groupBy = "satellite"; render(); });
+    render();
+  </script>
+</body>
+</html>
