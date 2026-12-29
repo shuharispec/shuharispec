@@ -3,6 +3,7 @@ import path from "node:path";
 
 import {
   copySelected,
+  installGitlabRepoTemplates,
   pruneUnselectedEntries,
   selectOptionalSkillNames,
   selectSkillNames,
@@ -89,7 +90,13 @@ export function createClaudeCodeAdapter() {
       }
 
       fs.mkdirSync(targetDir, { recursive: true });
-      pruneUnselectedEntries(targetDir, ["plugin.json", ...allSelected]);
+      pruneUnselectedEntries(targetDir, [
+        "plugin.json",
+        "scripts",
+        ".githooks",
+        ".gitlab",
+        ...allSelected,
+      ]);
       if (fs.existsSync(manifestSrc)) {
         fs.copyFileSync(manifestSrc, path.join(targetDir, "plugin.json"));
       }
@@ -98,6 +105,7 @@ export function createClaudeCodeAdapter() {
       const optRes = optionalNames.length
         ? copySelected(srcOptionalDir, targetDir, optionalNames, { force: true })
         : { copied: 0 };
+      installGitlabRepoTemplates(rootDir, targetDir);
       const legacyPath = legacyDir(envPaths);
       return {
         path: targetDir,

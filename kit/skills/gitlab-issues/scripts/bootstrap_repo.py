@@ -327,8 +327,17 @@ def activate_git_hooks(target_repo: Path, *, dry_run: bool = False) -> str:
     return "Activated core.hooksPath = .githooks"
 
 
+def resolve_source_root(script_path: Path | None = None) -> Path:
+    """Resolve the ShuhariSpec root containing GitLab repo templates in both repo and plugin layouts."""
+    resolved = (script_path or Path(__file__)).resolve()
+    for parent in resolved.parents:
+        if (parent / "scripts" / "ci" / "sync_kanban.py").is_file():
+            return parent
+    return resolved.parents[4] if len(resolved.parents) > 4 else resolved.parent
+
+
 def setup_gitlab_board(source_root: Path, target_repo: Path, *, dry_run: bool = False) -> str:
-    board_script = source_root / ".agents/skills/gitlab-issues/scripts/bootstrap_board.py"
+    board_script = Path(__file__).resolve().parent / "bootstrap_board.py"
     cmd = [sys.executable, str(board_script)]
     if dry_run:
         cmd.append("--dry-run")
@@ -418,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sync-token", action="store_true", help="Set KANBAN_BOT_TOKEN on target GitLab project.")
     args = parser.parse_args(argv)
 
-    source_root = Path(__file__).resolve().parents[4]
+    source_root = resolve_source_root()
     target_repo = args.target_repo.resolve()
 
     if args.audit:

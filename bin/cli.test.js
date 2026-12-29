@@ -499,3 +499,52 @@ test("Optional skills (discord, email, teams, whatsapp) are NOT installed by def
   fs.rmSync(tmpHome, { recursive: true, force: true });
 });
 
+test("Global Antigravity and Claude Code plugins package GitLab repo templates", async () => {
+  const tmpHome = makeTempDir("mk-gitlab-templates-");
+  const envPaths = resolveEnvPaths({ shuharispecHome: tmpHome });
+  const rootDir = path.resolve(".");
+  const kitDir = path.join(rootDir, "kit");
+
+  await runUse("local", {
+    kitDir,
+    rootDir,
+    defaultSkills: ["gitlab-issues", "setup"],
+    tool: "antigravity,claude",
+    envPaths,
+    silent: true,
+  });
+
+  // Re-run to verify Claude pruneUnselectedEntries preserves .githooks/.gitlab/scripts
+  await runUse("local", {
+    kitDir,
+    rootDir,
+    defaultSkills: ["gitlab-issues", "setup"],
+    tool: "claude",
+    envPaths,
+    silent: true,
+  });
+
+  const pluginRoots = [
+    path.join(envPaths.geminiHome, "config", "plugins", "shuharispec"),
+    path.join(envPaths.claudeHome, "skills", "shuharispec"),
+  ];
+  const expectedFiles = [
+    "scripts/ci/sync_kanban.py",
+    ".githooks/commit-msg",
+    ".gitlab/issue_templates/Feature.md",
+    ".gitlab/issue_templates/Bug.md",
+    ".gitlab/issue_templates/Chore.md",
+  ];
+
+  for (const pluginRoot of pluginRoots) {
+    for (const relPath of expectedFiles) {
+      assert.ok(
+        fs.existsSync(path.join(pluginRoot, relPath)),
+        `Missing ${relPath} in ${pluginRoot}`,
+      );
+    }
+  }
+
+  fs.rmSync(tmpHome, { recursive: true, force: true });
+});
+

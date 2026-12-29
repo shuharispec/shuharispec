@@ -13,6 +13,7 @@ from bootstrap_repo import (
     inject_gitlab_ci_include,
     main,
     render_kanban_sync_ci,
+    resolve_source_root,
     sync_managed_files,
 )
 
@@ -146,6 +147,67 @@ class TestSyncManagedFiles(unittest.TestCase):
             self.assertFalse(report["skipped"])
             self.assertGreater(report["pendingCount"], 0)
             self.assertFalse((target / ".gitlab/kanban-sync.yml").exists())
+
+    def test_resolve_source_root_in_repo_and_plugin_layouts(self) -> None:
+        repo_script = SOURCE_ROOT / "kit/skills/gitlab-issues/scripts/bootstrap_repo.py"
+        self.assertEqual(resolve_source_root(repo_script), SOURCE_ROOT.resolve())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin_root = Path(tmp) / "plugins" / "shuharispec"
+            plugin_script = plugin_root / "skills/gitlab-issues/scripts/bootstrap_repo.py"
+            plugin_script.parent.mkdir(parents=True, exist_ok=True)
+            plugin_script.write_text("# stub\n", encoding="utf-8")
+            sync_tpl = plugin_root / "scripts/ci/sync_kanban.py"
+            sync_tpl.parent.mkdir(parents=True, exist_ok=True)
+            sync_tpl.write_text("# stub\n", encoding="utf-8")
+            self.assertEqual(resolve_source_root(plugin_script), plugin_root.resolve())
+
+    def test_audit_and_sync_from_simulated_plugin_layout(self) -> None:
+        import shutil
+        import subprocess
+        import sys
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            plugin_root = tmp_path / "plugins" / "shuharispec"
+            skill_scripts = plugin_root / "skills/gitlab-issues/scripts"
+            skill_scripts.mkdir(parents=True, exist_ok=True)
+            for py_name in ("bootstrap_repo.py", "bootstrap_board.py", "gitlab_env.py"):
+                shutil.copy2(
+                    SOURCE_ROOT / "kit/skills/gitlab-issues/scripts" / py_name,
+                    skill_scripts / py_name,
+                )
+            for rel in (
+                "scripts/ci/sync_kanban.py",
+                ".githooks/commit-msg",
+                ".gitlab/issue_templates/Feature.md",
+                ".gitlab/issue_templates/Bug.md",
+                ".gitlab/issue_templates/Chore.md",
+            ):
+                dst = plugin_root / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(SOURCE_ROOT / rel, dst)
+
+            target_repo = _make_git_dir(tmp_path / "clean-target")
+            audit_proc = subprocess.run(
+                [sys.executable, str(skill_scripts / "bootstrap_repo.py"), str(target_repo), "--audit", "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(audit_proc.returncode, 0, audit_proc.stderr)
+            self.assertIn('"pendingCount": 10', audit_proc.stdout)
+
+            sync_proc = subprocess.run(
+                [sys.executable, str(skill_scripts / "bootstrap_repo.py"), str(target_repo)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(sync_proc.returncode, 0, sync_proc.stderr)
+            self.assertTrue((target_repo / "scripts/ci/sync_kanban.py").is_file())
+            self.assertTrue((target_repo / ".githooks/commit-msg").is_file())
+            self.assertTrue((target_repo / ".gitlab/issue_templates/Feature.md").is_file())
 
 
 if __name__ == "__main__":
