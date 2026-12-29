@@ -244,38 +244,56 @@ def _compute_drift(
 
 def _mock_satellites() -> dict[str, Any]:
     return {
-        "brand-and-ops": {
+        "shuharispec": {
             "status": "live",
             "staleWarning": None,
             "sources": {"local": True, "remote": True},
-            "velocitySpPerWeek": 8,
+            "velocitySpPerWeek": 13,
             "team": [{"id": "wladimir", "name": "Wladimir", "handles": {"gitlab": "wladimir_l_com"}, "roles": ["PO", "Dev"]}],
             "issues": [
                 {
-                    "id": 12,
-                    "title": "Lock brand visual guidelines",
+                    "id": 10,
+                    "title": "Progressive draft-to-baseline SP & adapter sync",
+                    "state": "opened",
+                    "issueType": "feature",
+                    "stage": "QA",
+                    "priority": "prio:high",
+                    "spDraft": 5,
+                    "spBaseline": 8,
+                    "spRevised": None,
+                    "spLabel": 8,
+                    "spEffective": 8,
+                    "spSource": "baseline",
+                    "dueDate": "2027-01-01",
+                    "milestone": {"title": "v1.2.0", "dueDate": "2027-01-06"},
+                    "assignees": ["wladimir_l_com"],
+                    "canonicalAssignees": ["wladimir"],
+                },
+                {
+                    "id": 11,
+                    "title": "Queue-based capacity scheduler & What-If simulator",
                     "state": "opened",
                     "issueType": "feature",
                     "stage": "Development",
                     "priority": "prio:high",
-                    "spDraft": 5,
-                    "spBaseline": 5,
+                    "spDraft": 8,
+                    "spBaseline": 13,
                     "spRevised": None,
-                    "spLabel": 5,
-                    "spEffective": 5,
+                    "spLabel": 13,
+                    "spEffective": 13,
                     "spSource": "baseline",
-                    "dueDate": "2027-01-10",
-                    "milestone": {"title": "M1", "dueDate": "2027-01-12"},
+                    "dueDate": None,
+                    "milestone": {"title": "v1.2.0", "dueDate": "2027-01-06"},
                     "assignees": ["wladimir_l_com"],
                     "canonicalAssignees": ["wladimir"],
-                }
+                },
             ],
         },
         "content-studio": {
             "status": "live",
             "staleWarning": None,
             "sources": {"local": True, "remote": True},
-            "velocitySpPerWeek": 13,
+            "velocitySpPerWeek": 10,
             "team": [{"id": "wladimir", "name": "Wladimir", "handles": {"gitlab": "wladimir_l_com"}, "roles": ["Dev"]}],
             "issues": [
                 {
@@ -286,17 +304,43 @@ def _mock_satellites() -> dict[str, Any]:
                     "stage": "DevBacklog",
                     "priority": "prio:high",
                     "spDraft": 8,
-                    "spBaseline": 8,
+                    "spBaseline": None,
                     "spRevised": None,
-                    "spLabel": 8,
+                    "spLabel": None,
                     "spEffective": 8,
-                    "spSource": "baseline",
-                    "dueDate": "2027-01-20",
-                    "milestone": {"title": "v1.0", "dueDate": "2027-01-22"},
+                    "spSource": "draft",
+                    "dueDate": None,
+                    "milestone": {"title": "v1.0", "dueDate": "2027-01-11"},
                     "assignees": ["wladimir_l_com"],
                     "canonicalAssignees": ["wladimir"],
-                }
+                },
+                {
+                    "id": 18,
+                    "title": "Draft onboarding checklist",
+                    "state": "opened",
+                    "issueType": "feature",
+                    "stage": "RefinBacklog",
+                    "priority": "prio:low",
+                    "spDraft": None,
+                    "spBaseline": None,
+                    "spRevised": None,
+                    "spLabel": None,
+                    "spEffective": None,
+                    "spSource": "none",
+                    "dueDate": None,
+                    "milestone": None,
+                    "assignees": ["wladimir_l_com"],
+                    "canonicalAssignees": ["wladimir"],
+                },
             ],
+        },
+        "empty-archive": {
+            "status": "live",
+            "staleWarning": None,
+            "sources": {"local": True, "remote": True},
+            "velocitySpPerWeek": 5,
+            "team": [],
+            "issues": [],
         },
     }
 
@@ -463,20 +507,27 @@ def _mock_objectives() -> dict[str, Any]:
                 "id": "OBJ-1",
                 "title": "Launch ShuhariSpec Ecosystem",
                 "weight": 100,
-                "targetDate": "2027-02-15",
+                "targetDate": "2027-01-14",
                 "items": [
-                    {"satellite": "brand-and-ops", "issueId": 12, "kind": "epic"},
+                    {"satellite": "shuharispec", "issueId": 10, "kind": "story"},
+                    {"satellite": "shuharispec", "issueId": 11, "kind": "story"},
                     {"satellite": "content-studio", "issueId": 15, "kind": "epic"},
                 ],
             }
         ],
         "dependencies": [
             {
-                "from": {"satellite": "brand-and-ops", "issueId": 12},
+                "from": {"satellite": "shuharispec", "issueId": 10},
+                "to": {"satellite": "shuharispec", "issueId": 11},
+                "type": "blocks",
+                "note": "Draft/Adapter SP fields required by scheduler",
+            },
+            {
+                "from": {"satellite": "shuharispec", "issueId": 11},
                 "to": {"satellite": "content-studio", "issueId": 15},
                 "type": "blocks",
-                "note": "Brand guide must be locked before landing page",
-            }
+                "note": "Portfolio roadmap ready before launch",
+            },
         ],
     }
 
@@ -503,7 +554,7 @@ def _load_hub_inputs(repo: Path, mock: bool = False) -> tuple[dict[str, Any], di
 
 def cmd_prioritize(repo: Path, apply: bool = False, confirmed: bool = False, mock: bool = False) -> dict[str, Any]:
     cfg, objectives, snap = _load_hub_inputs(repo, mock=mock)
-    cpm = compute_cpm(objectives, snap)
+    cpm = compute_cpm(objectives, snap, project_config=cfg)
     conflicts = detect_resource_conflicts(cpm, cfg)
     plan = compute_prioritization(cpm, cfg)
     applied = apply_prioritization(plan, confirmed=confirmed) if apply else {"applied": False, "dryRun": True}
@@ -518,13 +569,13 @@ def cmd_prioritize(repo: Path, apply: bool = False, confirmed: bool = False, moc
 
 def cmd_roadmap(repo: Path, lang: str = "en", mock: bool = False) -> dict[str, Any]:
     cfg, objectives, snap = _load_hub_inputs(repo, mock=mock)
-    cpm = compute_cpm(objectives, snap)
+    cpm = compute_cpm(objectives, snap, project_config=cfg)
     conflicts = detect_resource_conflicts(cpm, cfg)
     plan = compute_prioritization(cpm, cfg)
 
     svg_text = render_roadmap_svg(cpm, conflicts=conflicts, lang=lang)
     md_text = render_roadmap_md(cpm, conflicts=conflicts, prioritization=plan, lang=lang)
-    html_text = render_roadmap_html(cpm, snap, objectives, conflicts, plan, svg_markup=svg_text, lang=lang)
+    html_text = render_roadmap_html(cpm, snap, objectives, conflicts, plan, svg_markup=svg_text, lang=lang, project_config=cfg)
 
     svg_path = repo / "docs" / "portfolio" / "roadmap.svg"
     md_path = repo / "docs" / "portfolio" / "ROADMAP.md"

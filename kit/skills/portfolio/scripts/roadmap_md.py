@@ -17,6 +17,7 @@ def render_roadmap_md(
     captured_at = str(cpm_result.get("capturedAt") or "")
     cp_days = int(cpm_result.get("criticalPathDurationDays") or 0)
     cp_keys = cpm_result.get("criticalPathKeys") or []
+    sched = cpm_result.get("scheduling") or {}
     items = cpm_result.get("items") or []
     warnings = cpm_result.get("warnings") or []
     conflicts = conflicts or []
@@ -26,25 +27,56 @@ def render_roadmap_md(
         f"# {title} — `{hub}`",
         "",
         f"- **Snapshot:** `{captured_at}`",
-        f"- **Critical Path Duration:** `{cp_days}` days (`{' -> '.join(cp_keys) if cp_keys else 'none'}`)",
+        (
+            f"- **Scheduler:** `mode={sched.get('mode', 'serial')}`, "
+            f"`workdaysOnly={sched.get('workdaysOnly', True)}`, "
+            f"`defaultDays={sched.get('defaultDays', 3)}`, "
+            f"`bugSlotDays={sched.get('bugSlotDays', 1)}`"
+        ),
+        f"- **Critical Path Duration:** `{cp_days}` workdays (`{' -> '.join(cp_keys) if cp_keys else 'none'}`)",
         f"- **Items:** `{len(items)}` total (`{len(warnings)}` unscheduled)",
         f"- **Resource Conflicts:** `{len(conflicts)}`",
         "",
-        "## Items & Schedule",
+        "## Items & Queue Schedule",
         "",
-        "| Key | Objective | Stage | Date Source | Window | Slack | CP | SP | Drift |",
-        "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
+        "| Queue | Key | Objective | Stage | Effort | Window | Guardrail | CP | Drift |",
+        "| :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
     ]
 
     ranked_map = {r["key"]: r["rankScore"] for r in (prioritization or {}).get("ranked", [])}
-    for it in sorted(items, key=lambda x: (-ranked_map.get(x["key"], 0.0), x["key"])):
-        win = f"{it['startDate']} -> {it['endDate']}" if it.get("startDate") else "—"
-        slack = f"{it['slack']}d" if it.get("slack") is not None else "—"
+    ordered_items = sorted(
+        items,
+        key=lambda x: (
+            int(x.get("queueOrder") or 99999),
+            -ranked_map.get(x["key"], 0.0),
+            x["key"],
+        ),
+    )
+    for it in ordered_items:
+        q_ord = str(it.get("queueOrder") or "—")
+        win = f"{it['startDate']} -> {it['endDate']} ({it['durationDays']}d)" if it.get("startDate") else "—"
         cp = "YES" if it.get("isCriticalPath") else "no"
-        sp = f"{it['spBaseline']}->{it['spRevised']}" if it.get("spRevised") is not None else str(it.get("spBaseline") or "—")
+        eff_src = it.get("effortSource") or "none"
+        eff_sp = it.get("spEffective")
+        if eff_src == "bug":
+            effort = "0 SP (`bug`)"
+        elif eff_src == "default_est":
+            effort = f"`~est` ({it.get('durationDays', 3)}d)"
+        elif eff_sp is not None:
+            effort = f"{eff_sp} SP (`{eff_src}`)"
+        else:
+            effort = "—"
+
+        tight = it.get("tightestGuardrail")
+        if isinstance(tight, dict):
+            vd = int(tight.get("varianceDays") or 0)
+            guardrail = f"{tight['label']} ({tight['targetDate']}: `{vd:+d}d`)"
+        else:
+            guardrail = "—"
+
         drift = f"{it['driftDays']:+d}d" if it.get("driftDays") else "0d"
         lines.append(
-            f"| `{it['key']}` | {it.get('objectiveId') or '—'} | {it.get('stage') or '—'} | {it['dateSource']} | {win} | {slack} | {cp} | {sp} | {drift} |"
+            f"| {q_ord} | `{it['key']}` | {it.get('objectiveId') or '—'} | {it.get('stage') or '—'} | {effort} | {win} | {guardrail} | {cp} | {drift} |"
         )
 
     if conflicts:

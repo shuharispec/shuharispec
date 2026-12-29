@@ -31,8 +31,8 @@ allowed-tools: read_file, write_file, edit_file, run_command
   (mutations execute only after 1 OK Gate with --apply --yes).
 
 /portfolio roadmap [--repo <dir>] [--lang <en|pt-BR>] [--mock] [--json]
-  Generate standalone Dual-View HTML (reports/portfolio-roadmap.html), deterministic SVG (docs/portfolio/roadmap.svg),
-  and Markdown (docs/portfolio/ROADMAP.md) from the latest snapshot and objectives.json.
+  Generate standalone Dual-View HTML (reports/portfolio-roadmap.html) with RCPSP capacity leveling, guardrail markers,
+  priority-ordered Satellite swimlanes, and interactive What-If simulator, plus deterministic SVG and Markdown exports.
 ```
 
 ---
