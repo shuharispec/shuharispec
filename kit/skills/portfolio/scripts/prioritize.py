@@ -30,7 +30,7 @@ def compute_prioritization(
     mutations: list[dict[str, Any]] = []
 
     for item in cpm_result.get("items", []):
-        if item.get("state") == "closed":
+        if item.get("state") == "closed" or item.get("isPaused"):
             continue
         weight = float(item.get("objectiveWeight", 0.0))
         is_cp = bool(item.get("isCriticalPath"))

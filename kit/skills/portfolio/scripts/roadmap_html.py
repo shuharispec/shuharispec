@@ -281,9 +281,9 @@ def render_roadmap_html(
     const DATA = {payload_json};
     const STAGE_RANK = {{
       PreProdValidation: [0, 80], StagingValidation: [0, 70], Done: [0, 65], QA: [0, 60],
-      Development: [0, 50], Prototype: [0, 40], Refin: [0, 30],
-      PreProdBacklog: [1, 10], StagingBacklog: [1, 10], QABacklog: [1, 10],
-      DevBacklog: [1, 10], ProtBacklog: [1, 10], RefinBacklog: [1, 10], Open: [1, 0]
+      PreProdBacklog: [0, 58], StagingBacklog: [0, 56], QABacklog: [0, 54],
+      Development: [0, 50], Prototype: [0, 40],
+      Refin: [1, 20], DevBacklog: [1, 10], ProtBacklog: [1, 10], RefinBacklog: [1, 10], Open: [1, 0]
     }};
     const PRIO_RANK = {{ "prio:high": 3, "prio:alta": 3, "prio:medium": 2, "prio:media": 2, "prio:low": 1, "prio:baixa": 1 }};
     const I18N = {{
@@ -424,7 +424,9 @@ def render_roadmap_html(
         const dur = n.durationDays;
         const predReady = Math.max(0, ...(preds[pick] || []).map(p => Number(byKey[p].ef || 0)));
         let sIdx = predReady;
-        if (state.mode === "serial") {{
+        if (dur === 0) {{
+          sIdx = predReady;
+        }} else if (state.mode === "serial") {{
           sIdx = Math.max(serialCursor, predReady);
           serialCursor = sIdx + dur;
         }} else {{
@@ -450,7 +452,7 @@ def render_roadmap_html(
         n.es = sIdx;
         n.ef = sIdx + dur;
         n.startDate = cal[Math.min(sIdx, cal.length - 1)];
-        n.endDate = cal[Math.min(sIdx + dur - 1, cal.length - 1)];
+        n.endDate = cal[Math.min(sIdx + Math.max(0, dur - 1), cal.length - 1)];
         n.queueOrder = seq.length + 1;
         const endD = parseIso(n.endDate);
         const gs = [];

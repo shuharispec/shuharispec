@@ -16,17 +16,27 @@ class CycleError(ValueError):
         super().__init__(f"Dependency cycle detected: {' -> '.join(cycle_path)}")
 
 
+POST_DEV_STAGES: set[str] = {
+    "PreProdValidation",
+    "StagingValidation",
+    "Done",
+    "QA",
+    "PreProdBacklog",
+    "StagingBacklog",
+    "QABacklog",
+}
+
 ACTIVE_STAGE_RANK: dict[str, tuple[int, int]] = {
     "PreProdValidation": (0, 80),
     "StagingValidation": (0, 70),
     "Done": (0, 65),
     "QA": (0, 60),
+    "PreProdBacklog": (0, 58),
+    "StagingBacklog": (0, 56),
+    "QABacklog": (0, 54),
     "Development": (0, 50),
     "Prototype": (0, 40),
-    "Refin": (0, 30),
-    "PreProdBacklog": (1, 10),
-    "StagingBacklog": (1, 10),
-    "QABacklog": (1, 10),
+    "Refin": (1, 20),
     "DevBacklog": (1, 10),
     "ProtBacklog": (1, 10),
     "RefinBacklog": (1, 10),
@@ -245,21 +255,36 @@ def compute_cpm(
     nodes: dict[str, dict[str, Any]] = {}
     raw_meta: dict[str, tuple[dict[str, Any] | None, dict[str, Any] | None, date | None]] = {}
 
+    paused_sats: set[str] = {
+        str(s.get("id"))
+        for s in ((project_config or {}).get("portfolio") or {}).get("satellites", []) or []
+        if str(s.get("status") or "").lower() == "paused"
+    }
+
     for sat_id, sat_data in sorted(satellites_in.items()):
         velocity = sat_data.get("velocitySpPerWeek")
         vel_num = float(velocity) if velocity is not None and float(velocity) > 0 else None
         for issue in sat_data.get("issues", []) or []:
             iid = issue.get("id")
             k = node_key(sat_id, iid)
-            dur, date_source, effort_source, bar_style, is_est = _resolve_effort_and_duration(
-                issue, vel_num, sched_cfg
-            )
             ms = issue.get("milestone") if isinstance(issue.get("milestone"), dict) else None
             raw_due = _parse_date(issue.get("dueDate"))
             obj = item_obj.get(k)
             stage = issue.get("stage")
             prio = issue.get("priority")
-            active_group, stage_rank = ACTIVE_STAGE_RANK.get(str(stage or ""), (1, 0))
+            is_paused = (sat_id in paused_sats) or (str((obj or {}).get("status") or "").lower() == "paused")
+
+            if is_paused:
+                dur, date_source, effort_source, bar_style, is_est = 0, "unscheduled", "paused", "dashed", False
+                active_group, stage_rank = 2, 0
+            elif str(stage or "") in POST_DEV_STAGES:
+                dur, date_source, effort_source, bar_style, is_est = 0, "post_dev", "post_dev", "solid", False
+                active_group, stage_rank = ACTIVE_STAGE_RANK.get(str(stage or ""), (0, 55))
+            else:
+                dur, date_source, effort_source, bar_style, is_est = _resolve_effort_and_duration(
+                    issue, vel_num, sched_cfg
+                )
+                active_group, stage_rank = ACTIVE_STAGE_RANK.get(str(stage or ""), (1, 0))
             prio_rank = PRIO_RANK.get(str(prio or "").strip().lower(), 0)
 
             nodes[k] = {
@@ -271,6 +296,7 @@ def compute_cpm(
                 "issueType": issue.get("issueType"),
                 "stage": stage,
                 "priority": prio,
+                "isPaused": is_paused,
                 "spDraft": issue.get("spDraft"),
                 "spBaseline": issue.get("spBaseline"),
                 "spRevised": issue.get("spRevised"),
@@ -417,18 +443,24 @@ def compute_cpm(
         ready.sort(key=_queue_sort_key)
         pick = ready[0]
         n = nodes[pick]
-        dur = max(1, int(n["durationDays"]))
+        raw_dur = int(n["durationDays"])
         pred_ready = max((int(nodes[p]["ef"]) for p in preds[pick] if p in sched_set), default=0)
 
-        if sched_cfg["mode"] == "serial":
+        if raw_dur == 0:
+            # Post-Development items (QA/Done/Staging/PreProd) occupy 0d in Dev capacity
+            s_idx = pred_ready
+            e_idx = s_idx
+            ef_idx = s_idx
+        elif sched_cfg["mode"] == "serial":
             s_idx = max(serial_cursor, pred_ready)
-            e_idx = s_idx + dur - 1
-            serial_cursor = e_idx + 1
+            e_idx = s_idx + raw_dur - 1
+            ef_idx = e_idx + 1
+            serial_cursor = ef_idx
         else:
             owners = n["canonicalAssignees"] or ["__unassigned__"]
             s_idx = pred_ready
             while True:
-                e_idx = s_idx + dur - 1
+                e_idx = s_idx + raw_dur - 1
                 conflict = False
                 for uid in owners:
                     wip = 1 if uid == "__unassigned__" else int((per_user.get(uid) or {}).get("wipLimit", default_wip))
@@ -443,6 +475,7 @@ def compute_cpm(
                 if not conflict:
                     break
                 s_idx += 1
+            ef_idx = e_idx + 1
             for uid in owners:
                 assignee_usage.setdefault(uid, []).append((s_idx, e_idx))
 
@@ -453,7 +486,7 @@ def compute_cpm(
         s_d = calendar[s_idx]
         e_d = calendar[e_idx]
         n["es"] = s_idx
-        n["ef"] = e_idx + 1
+        n["ef"] = ef_idx
         n["startDate"] = s_d.isoformat()
         n["endDate"] = e_d.isoformat()
         n["queueOrder"] = len(scheduled_seq) + 1

@@ -60,6 +60,10 @@ def render_roadmap_md(
         eff_sp = it.get("spEffective")
         if eff_src == "bug":
             effort = "0 SP (`bug`)"
+        elif eff_src == "post_dev":
+            effort = "0d (`pós-Dev`)" if lang == "pt-BR" else "0d (`post-Dev`)"
+        elif eff_src == "paused":
+            effort = "`pausado`" if lang == "pt-BR" else "`paused`"
         elif eff_src == "default_est":
             effort = f"`~est` ({it.get('durationDays', 3)}d)"
         elif eff_sp is not None:

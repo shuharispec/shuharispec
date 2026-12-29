@@ -34,6 +34,7 @@ def _sample_objectives() -> dict:
                 "items": [
                     {"satellite": "sat-a", "issueId": 12},
                     {"satellite": "sat-b", "issueId": 15},
+                    {"satellite": "sat-b", "issueId": 21},
                 ],
             },
             {
@@ -118,7 +119,7 @@ def _sample_snapshot() -> dict:
                         "title": "Bug operational slot",
                         "state": "opened",
                         "issueType": "bug",
-                        "stage": "QA",
+                        "stage": "Development",
                         "priority": "prio:high",
                         "spEffective": 0,
                         "spSource": "bug",
@@ -365,12 +366,57 @@ class TestPortfolioSliceB(unittest.TestCase):
         cpm = compute_cpm(obj, snap, reference_date=date(2026, 12, 29))
         by_key = {it["key"]: it for it in cpm["items"]}
         ordered = [it["key"] for it in sorted(cpm["items"], key=lambda x: x["queueOrder"])]
-        # Done is activeGroup=0 so sat-b#4 goes first; among waiting items (activeGroup=1),
-        # OBJ-02 (weight 95, sat-a#2 prio:alta then sat-a#1 prio:media) precedes OBJ-03 (weight 85, StagingBacklog)
-        self.assertEqual(ordered, ["sat-b#4", "sat-a#2", "sat-a#1", "sat-b#3"])
+        # Done is post-dev (0d, activeGroup=0) so sat-b#4 goes first without delaying sat-a#2;
+        # among waiting items (activeGroup=1), OBJ-02 (weight 95, sat-a#2 prio:alta then sat-a#1 prio:media)
+        # precedes OBJ-03 (weight 85, StagingBacklog -> post-dev 0d).
+        self.assertEqual(by_key["sat-b#4"]["durationDays"], 0)
+        self.assertEqual(by_key["sat-b#3"]["durationDays"], 0)
+        self.assertEqual(by_key["sat-a#2"]["startDate"], "2026-12-29")
         self.assertEqual(by_key["sat-b#4"]["activeGroup"], 0)
         self.assertEqual(by_key["sat-a#2"]["priorityRank"], 3)
         self.assertEqual(by_key["sat-a#1"]["priorityRank"], 2)
+
+    def test_post_dev_zero_days_refin_waiting_and_paused_objective(self) -> None:
+        obj = {
+            "schemaVersion": 1,
+            "objectives": [
+                {"id": "OBJ-01", "title": "Top", "weight": 100, "targetDate": "2027-01-05", "items": [{"satellite": "sat-a", "issueId": 1}]},
+                {"id": "OBJ-04", "title": "Paused Client", "weight": 80, "status": "paused", "targetDate": "2027-01-31", "items": [{"satellite": "sat-b", "issueId": 2}]},
+                {"id": "OBJ-07", "title": "QA Done", "weight": 65, "targetDate": "2027-01-31", "items": [{"satellite": "sat-a", "issueId": 3}]},
+            ],
+            "dependencies": [],
+        }
+        snap = {
+            "schemaVersion": 1,
+            "capturedAt": "2026-12-29T00:00:00Z",
+            "hub": "test-hub",
+            "satellites": {
+                "sat-a": {
+                    "status": "live",
+                    "velocitySpPerWeek": 5,
+                    "issues": [
+                        {"id": 1, "title": "Top waiting", "state": "opened", "issueType": "feature", "stage": None, "priority": "prio:alta", "canonicalAssignees": []},
+                        {"id": 3, "title": "In QA", "state": "opened", "issueType": "feature", "stage": "QA", "priority": "prio:medium", "canonicalAssignees": []},
+                    ],
+                },
+                "sat-b": {
+                    "status": "live",
+                    "velocitySpPerWeek": 5,
+                    "issues": [
+                        {"id": 2, "title": "Paused Refin", "state": "opened", "issueType": "feature", "stage": "Refin", "priority": "prio:high", "canonicalAssignees": []},
+                    ],
+                },
+            },
+        }
+        cpm = compute_cpm(obj, snap, reference_date=date(2026, 12, 29))
+        by_key = {it["key"]: it for it in cpm["items"]}
+        self.assertEqual(by_key["sat-a#3"]["durationDays"], 0)
+        self.assertEqual(by_key["sat-a#1"]["startDate"], "2026-12-29")
+        self.assertTrue(by_key["sat-b#2"]["isPaused"])
+        self.assertEqual(by_key["sat-b#2"]["dateSource"], "unscheduled")
+        self.assertIsNone(by_key["sat-b#2"]["queueOrder"])
+        prio = compute_prioritization(cpm)
+        self.assertNotIn("sat-b#2", [r["key"] for r in prio["ranked"]])
 
 
 if __name__ == "__main__":
