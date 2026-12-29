@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 
 # /lean-inception — Facilitated Lean Inception & Zero-Spoiler AI Engine
 
-> **Integration:** Builds on **`/miro`** (official Miro MCP server) and feeds directly into **`/refin`** and the project's Kanban workflow (`.agents/rules/kanban-workflow.md`).
+> **Integration:** Builds on **`/miro`** (official Miro MCP server) and feeds directly into **`/refin`** and the project's Kanban workflow (`<plugin-root>/rules/kanban-workflow.md`).
 > **Language Policy:** Skill instructions remain in English; generated Miro boards, briefings, and hints adapt to the target project's working language (e.g., `pt-BR` or `en`).
 
 ---

@@ -17,9 +17,9 @@ version: 1.0.0
 
 ### 1. Target Discovery & Deterministic Audit (`shuharispec doctor`)
 1. Identify the target repository path (supports multi-root workspaces or `--target <path>`, e.g., `../my-app`).
-2. Run:
+2. Run `shuharispec doctor --target <target-path> --json` (or `node <plugin-root>/bin/cli.js doctor --target <target-path> --json`, where `<plugin-root>` is `~/.gemini/config/plugins/shuharispec` for Antigravity/Gemini CLI, `~/.claude/skills/shuharispec` for Claude Code, or the ShuhariSpec repo root in workspace mode):
    ```bash
-   node <shuharispec-root>/bin/cli.js doctor --target <target-path> --json
+   node <plugin-root>/bin/cli.js doctor --target <target-path> --json
    ```
 3. Inspect the JSON report (`projectType`, `git`, `detected`, `layers`, `docs`, `gaps`) without modifying any file in the target repository.
 
@@ -42,21 +42,21 @@ Present a clear table of **Current State vs. Target State** and the exact change
 Wait for explicit user confirmation before writing.
 
 ### 4. Apply & Progressive Memory Bootstrap
-1. Run `node <shuharispec-root>/bin/cli.js init --target <target-path> [--role standalone|hub|satellite]` (project-only mode: creates only `.agents/memory/`, `docs/` scaffolding, and `docs/portfolio/` when `--role hub`, without copying kit skills).
-2. Write `.agents/project-config.json` conforming to `.agents/schemas/project-config.schema.json` (including `role`, and `hub` / `portfolio` when applicable).
+1. Run `node <plugin-root>/bin/cli.js init --target <target-path> [--role standalone|hub|satellite]` (or `shuharispec init ...`; project-only mode: creates only `.agents/memory/`, `docs/` scaffolding, and `docs/portfolio/` when `--role hub`, without copying kit skills).
+2. Write `.agents/project-config.json` conforming to `<plugin-root>/schemas/project-config.schema.json` (including `role`, and `hub` / `portfolio` when applicable).
 3. **Local-First Hub Bootstrap (when `role == "hub"` or user accepts Hub proposal):**
    - Initialize the Hub directory locally (`shuharispec init --role hub --target <hub-path>` or `/portfolio init --repo <hub-path>`) with **zero kit replication**.
    - If the Hub repository does not yet exist on the remote Git host, print ready-to-run `git init` / `glab repo create` commands and wait for **1 explicit confirmation** before executing any remote repo creation.
    - Link satellites via `/portfolio link --satellite <id> [--local-path <path>] [--provider <provider>] [--project <slug>]`.
 4. Update `.agents/memory/MEMORY.md` and `.agents/memory/project-conventions.md` with the detected stack, build/test commands, and chosen tools.
 5. Leave deep reverse-engineering of legacy features on-demand via `/refin photo` (do not block setup by scanning every legacy file).
-6. **Optional Team & Communication Map (`/team`):** Offer to initialize `.agents/team-map.json` (and ensure `.gitignore` ignores `.agents/team-contacts.local.json`) via `python <shuharispec-root>/.agents/scripts/generate_team_map.py --repo <target-path> --init` or import existing team members from another ShuhariSpec repo via `--import-user <source> --id <user-id>`.
+6. **Optional Team & Communication Map (`/team`):** Offer to initialize `.agents/team-map.json` (and ensure `.gitignore` ignores `.agents/team-contacts.local.json`) via `python <plugin-root>/scripts/generate_team_map.py --repo <target-path> --init` or import existing team members from another ShuhariSpec repo via `--import-user <source> --id <user-id>`.
 
 ### 5. Modular Adapters (Opt-In, Driven by `project-config.json`)
 Only run adapters for tools enabled in `.agents/project-config.json` (skip cleanly when `kanban.provider` is `"none"` or another provider):
 - **GitLab Kanban Adapter (`kanban.provider == "gitlab"`):**
   1. Audit first (read-only):
-     - `python .agents/skills/gitlab-issues/scripts/bootstrap_repo.py <target-path> --audit --json`
-     - `python .agents/skills/gitlab-issues/scripts/bootstrap_board.py --target <target-path> --audit --json`
+     - `python <plugin-root>/skills/gitlab-issues/scripts/bootstrap_repo.py <target-path> --audit --json`
+     - `python <plugin-root>/skills/gitlab-issues/scripts/bootstrap_board.py --target <target-path> --audit --json`
   2. Present adapter gaps (templates, parameterized `.gitlab/kanban-sync.yml`, `.githooks/commit-msg`, missing labels/columns) and wait for explicit approval before applying (`bootstrap_repo.py <target-path> [--activate-hooks] [--setup-board]`).
   3. Never modify `.gitlab-ci.yml` or activate `.githooks/` without explicit user confirmation. If `glab` is offline/unauthenticated, print the exact commands and finish local setup cleanly.

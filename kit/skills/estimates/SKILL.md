@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 
 # /estimates — Rational Story Point Estimation Engine
 
-> **Core Governance:** Follows `.agents/rules/kanban-workflow.md`.
+> **Core Governance:** Follows `<plugin-root>/rules/kanban-workflow.md`.
 > **Privacy & Decoupling:** `estimates.jsonl` persists **scope size (`sp`) and refinement hours (`refin_hours`) only** — commercial pricing (`COST_PER_SP`, `COST_HOURLY_CONSULTING`) lives exclusively in gitignored `.env` and is loaded in memory by `estimate_sp.py budget` (never committed to Git or JSONL).
 
 ---
@@ -44,22 +44,22 @@ Every non-bug Story is scored by **counting manipulated artifacts, rules, risks,
 
 ```bash
 # Record preliminary draft sizing during Open / Idea / RefinBacklog (no sp:* label, no baseline lock)
-python .agents/skills/estimates/scripts/estimate_sp.py score --issue 32 --d1 2 --d2 1.5 --d3 1 --d4 1.5 --event draft --reason "Initial discovery draft"
+python <plugin-root>/skills/estimates/scripts/estimate_sp.py score --issue 32 --d1 2 --d2 1.5 --d3 1 --d4 1.5 --event draft --reason "Initial discovery draft"
 
 # Lock baseline at end of Refin (with refinement tier: infra=1.0x, business=1.5x, regulatory=2.0x)
-python .agents/skills/estimates/scripts/estimate_sp.py score --issue 32 --d1 3 --d2 2 --d3 1 --d4 2 --event baseline --profile app --refin-tier business --anchor "#14" --reason "Initial Refin baseline lock"
+python <plugin-root>/skills/estimates/scripts/estimate_sp.py score --issue 32 --d1 3 --d2 2 --d3 1 --d4 2 --event baseline --profile app --refin-tier business --anchor "#14" --reason "Initial Refin baseline lock"
 
 # Revise post-Prototype (approved scope change only)
-python .agents/skills/estimates/scripts/estimate_sp.py revise --issue 32 --d1 3 --d2 3 --d3 1 --d4 2 --refin-tier business --reason "Approved extra modal state"
+python <plugin-root>/skills/estimates/scripts/estimate_sp.py revise --issue 32 --d1 3 --d2 3 --d3 1 --d4 2 --refin-tier business --reason "Approved extra modal state"
 
 # Audit ledger & scope drift
-python .agents/skills/estimates/scripts/estimate_sp.py audit
+python <plugin-root>/skills/estimates/scripts/estimate_sp.py audit
 
 # Compute Dev (SP) + Refinement/Consulting (hours) budget using .env rates (COST_PER_SP & COST_HOURLY_CONSULTING)
-python .agents/skills/estimates/scripts/estimate_sp.py budget --meetings-hours 4
+python <plugin-root>/skills/estimates/scripts/estimate_sp.py budget --meetings-hours 4
 
 # Simulate delivery schedule and render executive vector Gantt SVG (for /estimates report)
-python .agents/skills/estimates/scripts/render_timeline_svg.py --plan <plan.json> --out docs/metrics/<project>-timeline.svg --lang en --print-summary
+python <plugin-root>/skills/estimates/scripts/render_timeline_svg.py --plan <plan.json> --out docs/metrics/<project>-timeline.svg --lang en --print-summary
 ```
 
 ---

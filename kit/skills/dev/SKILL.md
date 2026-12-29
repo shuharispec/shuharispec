@@ -16,7 +16,7 @@ $ARGUMENTS
 
 Drives the **Development** stage (`DevBacklog` -> `Development` -> `QABacklog`) with a symmetric 3-step AI-assisted loop (`start` -> `check` -> `finish`), keeping code, Living Feature Specs (`docs/features/`), and DevOps/Kanban state synchronized.
 
-**Governance:** Follows `.agents/rules/kanban-workflow.md` and `.agents/rules/gitlab-kanban.md`.
+**Governance:** Follows `<plugin-root>/rules/kanban-workflow.md` and `<plugin-root>/rules/gitlab-kanban.md`.
 **Autonomy (Hybrid):** `start` and `check` execute automatically in chat; `finish` presents the oriented review + exact remote actions and waits for **1 explicit confirmation** before pushing, opening MRs, or posting remote notes.
 
 ---
@@ -75,9 +75,9 @@ Run an **oriented self-review** in chat before finishing:
 1. Run `/dev check` if not already verified for the current diff.
 2. Execute `/refin sync <issue-id>` on the delivery branch (conditionally for `fix/*` and `hotfix/*`).
 3. **Auto-Detect Delivery, Token & Learning Metrics (v3 Standard):**
-   - Run `python .agents/skills/gitlab-issues/scripts/delivery_metrics.py detect-git --repo . --base main --head HEAD` to pre-fill **Screens**, **Tables**, and **Business Rules** (`docs/features/` topics) created/modified on the branch.
+   - Run `python <plugin-root>/skills/gitlab-issues/scripts/delivery_metrics.py detect-git --repo . --base main --head HEAD` to pre-fill **Screens**, **Tables**, and **Business Rules** (`docs/features/` topics) created/modified on the branch.
    - Extract active effort minutes, tokens (`input`, `output`, `cache_read`), and USD cost from the current session (`worklog.py import-transcript` for Antigravity or `worklog.py import-gemini-cli` for Gemini CLI) into **`.private/metrics/worklog.jsonl`** (gitignored in target/client repos; never commit realized effort into client Git repos).
-   - Run `python .agents/skills/kaizen/scripts/kaizen_queue.py scan --transcript <path/to/transcript.jsonl> --file docs/metrics/kaizen-queue.jsonl` (or `--gemini-cli <path>`) to capture any post-session AI self-corrections into the continuous improvement queue (idempotent per session/fingerprint).
+   - Run `python <plugin-root>/skills/kaizen/scripts/kaizen_queue.py scan --transcript <path/to/transcript.jsonl> --file docs/metrics/kaizen-queue.jsonl` (or `--gemini-cli <path>`) to capture any post-session AI self-corrections into the continuous improvement queue (idempotent per session/fingerprint).
    - Include the detected numbers in the Finish checklist below so the developer confirms/adjusts them once before persisting `docs/metrics/delivery.jsonl` (`source: "confirmed"`, public in Git) and `.private/metrics/worklog.jsonl` (private/gitignored).
 4. Present a concise **Finish & Remote Handoff Plan** in chat:
    - Verification summary (build/tests/lint/docs status).
@@ -88,5 +88,5 @@ Run an **oriented self-review** in chat before finishing:
        - `app` profile: target **`dev`** (keep `feature/<id>-*` alive after merge so `/release staging` can promote it selectively once QA approves).
        - Pre-release QA bug: target parent **`feature/<parent>-*`**, then re-integrate parent -> `dev` including `Refs #<id>` so `#<id>` returns to `QABacklog`.
        - `toolkit` profile (e.g., `ShuhariSpec`): target **`main`**.
-     - Post concise **`[Dev]`** handoff note on the GitLab issue (key decisions, verification evidence, MR link). If `.agents/team-map.json` exists, run `python .agents/scripts/generate_team_map.py --handoff "Development -> QABacklog" --issue <id>` to populate public GitLab `@mentions` and show optional external channel drafts (`whatsapp`, `teams`, `discord`, `email`) at the `1 OK Gate` (never dispatch external skills without explicit approval and never paste `.team-contacts.local.json` into GitLab notes/MRs).
+     - Post concise **`[Dev]`** handoff note on the GitLab issue (key decisions, verification evidence, MR link). If `.agents/team-map.json` exists, run `python <plugin-root>/scripts/generate_team_map.py --handoff "Development -> QABacklog" --issue <id>` to populate public GitLab `@mentions` and show optional external channel drafts (`whatsapp`, `teams`, `discord`, `email`) at the `1 OK Gate` (never dispatch external skills without explicit approval and never paste `.team-contacts.local.json` into GitLab notes/MRs).
 4. **Wait for 1 explicit user OK**, then execute the remote actions. If offline or `glab` is unauthenticated, output the exact commands for manual execution.

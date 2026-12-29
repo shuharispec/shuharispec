@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 
 # /kaizen — Continuous Improvement Queue & Helpdesk Engine
 
-> **Governance:** Follows `.agents/rules/kanban-workflow.md` (tool-agnostic continuous improvement lifecycle) and `.agents/rules/gitlab-kanban.md` (GitLab + JSONL project binding).
+> **Governance:** Follows `<plugin-root>/rules/kanban-workflow.md` (tool-agnostic continuous improvement lifecycle) and `<plugin-root>/rules/gitlab-kanban.md` (GitLab + JSONL project binding).
 > **Zero Runtime Overhead:** AI self-corrections are **never** logged inline during active turns. They are mined **post-session** from local Google Antigravity (`transcript.jsonl`) and Gemini CLI logs.
 > **Human-in-the-Loop Guardrail:** `/kaizen` never auto-modifies rules, skills, or code without human review. Triage always requires **1 explicit confirmation** before creating remote Kanban issues.
 
@@ -37,29 +37,29 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 
 ---
 
-## CLI Engine (`.agents/skills/kaizen/scripts/kaizen_queue.py`)
+## CLI Engine (`<plugin-root>/skills/kaizen/scripts/kaizen_queue.py`)
 
 ### 1. Post-Session Transcript Scan (`/kaizen scan`)
 Mines an Antigravity `transcript.jsonl` or Gemini CLI log for error -> recovery pairs (idempotent per `(session_id, fingerprint)`):
 
 ```bash
 # Antigravity transcript
-python .agents/skills/kaizen/scripts/kaizen_queue.py scan --transcript <path/to/transcript.jsonl> --file docs/metrics/kaizen-queue.jsonl
+python <plugin-root>/skills/kaizen/scripts/kaizen_queue.py scan --transcript <path/to/transcript.jsonl> --file docs/metrics/kaizen-queue.jsonl
 
 # Gemini CLI chat/telemetry log
-python .agents/skills/kaizen/scripts/kaizen_queue.py scan --gemini-cli <path/to/chat.json> --file docs/metrics/kaizen-queue.jsonl
+python <plugin-root>/skills/kaizen/scripts/kaizen_queue.py scan --gemini-cli <path/to/chat.json> --file docs/metrics/kaizen-queue.jsonl
 
 # Batch incremental scan across recent Antigravity threads (defaults to current repo; pass --all-repos for all workspaces)
-python .agents/skills/kaizen/scripts/kaizen_queue.py scan-all --brain-dir "<user-home>\.gemini\antigravity\brain" --since <YYYY-MM-DD> --dry-run
-python .agents/skills/kaizen/scripts/kaizen_queue.py scan-all --brain-dir "<user-home>\.gemini\antigravity\brain" --repo shuharispec/shuharispec --since <YYYY-MM-DD> --dry-run
-python .agents/skills/kaizen/scripts/kaizen_queue.py scan-all --brain-dir "<user-home>\.gemini\antigravity\brain" --all-repos --since <YYYY-MM-DD> --dry-run
+python <plugin-root>/skills/kaizen/scripts/kaizen_queue.py scan-all --brain-dir "<user-home>\.gemini\antigravity\brain" --since <YYYY-MM-DD> --dry-run
+python <plugin-root>/skills/kaizen/scripts/kaizen_queue.py scan-all --brain-dir "<user-home>\.gemini\antigravity\brain" --repo shuharispec/shuharispec --since <YYYY-MM-DD> --dry-run
+python <plugin-root>/skills/kaizen/scripts/kaizen_queue.py scan-all --brain-dir "<user-home>\.gemini\antigravity\brain" --all-repos --since <YYYY-MM-DD> --dry-run
 ```
 
 ### 2. User Improvement / Bug Intake (`/kaizen add`, `/kaizen report`)
 Records a user-submitted improvement suggestion, bug, or friction item directly into the queue:
 
 ```bash
-python .agents/skills/kaizen/scripts/kaizen_queue.py add \
+python <plugin-root>/skills/kaizen/scripts/kaizen_queue.py add \
   --kind improvement \
   --severity medium \
   --title "Add conflict check to shuharispec doctor" \
@@ -72,14 +72,14 @@ python .agents/skills/kaizen/scripts/kaizen_queue.py add \
 Clusters pending/deferred items by shared solution / root cause, scores priority (`prio:high`, `prio:medium`, `prio:low`), and partitions by `target_project`:
 
 ```bash
-python .agents/skills/kaizen/scripts/kaizen_queue.py triage --file docs/metrics/kaizen-queue.jsonl
-python .agents/skills/kaizen/scripts/kaizen_queue.py triage --file docs/metrics/kaizen-queue.jsonl --json
+python <plugin-root>/skills/kaizen/scripts/kaizen_queue.py triage --file docs/metrics/kaizen-queue.jsonl
+python <plugin-root>/skills/kaizen/scripts/kaizen_queue.py triage --file docs/metrics/kaizen-queue.jsonl --json
 ```
 
 ### 4. Resolve & Promote to Kanban (`RefinBacklog`)
 
 ```bash
-python .agents/skills/kaizen/scripts/kaizen_queue.py resolve \
+python <plugin-root>/skills/kaizen/scripts/kaizen_queue.py resolve \
   --entry-ids lrn-20261213-a1b2c3 \
   --status promoted \
   --target-project shuharispec/shuharispec \

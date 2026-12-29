@@ -14,7 +14,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
 const KIT_DIR = fs.existsSync(path.join(ROOT_DIR, "kit"))
   ? path.join(ROOT_DIR, "kit")
-  : path.join(ROOT_DIR, ".agents");
+  : fs.existsSync(path.join(ROOT_DIR, "templates")) &&
+      fs.existsSync(path.join(ROOT_DIR, "plugin.json"))
+    ? ROOT_DIR
+    : path.join(ROOT_DIR, ".agents");
 
 const FULL_AGENT_DIRS = [
   "rules",
@@ -742,11 +745,17 @@ function runList() {
 }
 
 function readPackageVersion() {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8")).version;
-  } catch {
-    return "0.0.0";
+  for (const manifestName of ["package.json", "plugin.json"]) {
+    try {
+      const data = JSON.parse(
+        fs.readFileSync(path.join(ROOT_DIR, manifestName), "utf8"),
+      );
+      if (data?.version) return data.version;
+    } catch {
+      // try next manifest
+    }
   }
+  return "0.0.0";
 }
 
 const isMain =

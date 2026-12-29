@@ -38,10 +38,10 @@ $ARGUMENTS
 
    ```powershell
    # ShuhariSpec / Active Repository (v3 Standard: Refin->Done LT in min + Delivery Volume + AI Token/Cost)
-   python .agents/skills/gitlab-issues/scripts/kanban_kpi.py --project shuharispec/shuharispec --output reports/shuharispec-kpi.html --worklog docs/metrics/worklog.jsonl --delivery docs/metrics/delivery.jsonl --repo . --summary
+   python <plugin-root>/skills/gitlab-issues/scripts/kanban_kpi.py --project shuharispec/shuharispec --output reports/shuharispec-kpi.html --worklog docs/metrics/worklog.jsonl --delivery docs/metrics/delivery.jsonl --repo . --summary
 
    # Downstream App Repository Example (with optional Pages URL & README block)
-   python .agents/skills/gitlab-issues/scripts/kanban_kpi.py --project example-org/my-app --output ../my-app/reports/my-app-kpi.html --delivery ../my-app/docs/metrics/delivery.jsonl --repo ../my-app --readme ../my-app/README.md --summary
+   python <plugin-root>/skills/gitlab-issues/scripts/kanban_kpi.py --project example-org/my-app --output ../my-app/reports/my-app-kpi.html --delivery ../my-app/docs/metrics/delivery.jsonl --repo ../my-app --readme ../my-app/README.md --summary
    ```
 
 3. Parse the JSON stdout returned by `--summary` and present a concise executive summary table in chat:

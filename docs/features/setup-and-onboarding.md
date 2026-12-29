@@ -2,7 +2,7 @@
 
 - **Domain:** `setup-and-onboarding`
 - **Status:** Active
-- **Last Synced Story:** #8
+- **Last Synced Story:** #2
 
 ---
 
@@ -32,13 +32,14 @@ Provides a deterministic, non-destructive setup and Gap Analysis workflow (`shuh
 
 ### 2.3 Declarative Multi-Tool Adapters (`bin/adapters/`)
 - **Phase 1 Adapters:** `AntigravityAdapter` and `GeminiCliAdapter` (`~/.gemini/config/plugins/shuharispec/` + `.agents/`), and `ClaudeCodeAdapter` (`~/.claude/skills/shuharispec/` + idempotent `<!-- SHUHARISPEC:START/END -->` block in `CLAUDE.md`). Global plugin installs sync in-place (`pruneUnselectedEntries`) to avoid Windows root `EPERM` errors, and `doctor` / `publish-plugin` warn if legacy `mentorkit` plugin directories exist.
+- **Self-Contained Plugin Runtime (`installPluginRuntime`):** Both global plugin layouts ship `bin/` (excluding `*.test.js`, with ESM `bin/package.json`), `templates/`, `schemas/`, `scripts/generate_team_map.py`, and `rules/` (`kanban-workflow.md`, `gitlab-kanban.md`). `bin/cli.js` resolves `KIT_DIR` and `plugin.json` version directly from the plugin root so `/setup` (`doctor` / `init`) and skill scripts run deterministically on clean machines without a local `shuharispec` clone.
 - **Extensible Interface:** Adapters implement `detect`, `installGlobal`, `installProject`, `doctor`, and `uninstallGlobal`, with `selectSkillNames` exposing a `filterSkills` hook point (and Phase 2 readiness for VS Code).
-- `PLUGIN_SKILLS` includes all 18 distributable core ShuhariSpec skills (`dev`, `estimates`, `flow`, `gitlab-issues`, `idea`, `kaizen`, `kpi`, `lean-inception`, `meeting`, `miro`, `photo`, `portfolio`, `proto`, `qa`, `refin`, `release`, `setup`, `team`), ensuring full parity across Antigravity, Gemini CLI, and Claude Code plugins without requiring a `workflows/` directory (legacy `/pro-build` removed, `/pro` unified into `/proto`, `/suggest` + `/ticket` consolidated under `/kaizen add`, and `/flow trace <id>` added for Git ancestry tracing across environments).
+- `PLUGIN_SKILLS` includes all 18 distributable core ShuhariSpec skills (`dev`, `estimates`, `flow`, `gitlab-issues`, `idea`, `kaizen`, `kpi`, `lean-inception`, `meeting`, `miro`, `photo`, `portfolio`, `proto`, `qa`, `refin`, `release`, `setup`, `team`), ensuring full parity across Antigravity, Gemini CLI, and Claude Code plugins without requiring a `workflows/` directory (legacy `/pro-build` removed, `/pro` unified into `/proto`, `/suggest` + `/ticket` consolidated under `/kaizen add`, and `/flow trace <id>` added for Git ancestry tracing across environments). All 18 `SKILL.md` files use plugin-safe path resolution (`<plugin-root>/...`, `<skill-root>/...`) instead of hardcoded `.agents/skills/` or `.agents/scripts/`.
 - **Opt-In Optional Skills (`kit/optional-skills/`):** Personal/communication skills (`discord`, `email`, `teams`, `whatsapp`, sanitized with `*.example.json` templates and zero PII) are **excluded by default** and installed only when explicitly requested via `--with <list>` or `--with-optional` on `shuharispec use` / `shuharispec publish-plugin`.
 
 ### 2.4 Multi-Environment CI/CD Distribution (`.gitlab-ci.yml` & `scripts/ci/release.py`)
 - **Channels:** Merge to `main` publishes `staging` (`<base>-staging.<YYYYMMDD>.<sha>`); tag `vX.Y.Z-rc.N` publishes `preprod`; tag `vX.Y.Z` publishes `prod` (`latest`).
-- **Validation Gate:** `test:unit` (Node + Python tests + `release.py check-manifests` ensuring `package.json`, `plugin.json`, and `kit/VERSION` share the same SemVer) and `pack:smoke` (`npm pack` + clean global install + `shuharispec list/init/doctor`) block publishing if any runtime file or manifest version drifts. Tag jobs (`publish:preprod`, `publish:prod`) enforce `release.py validate-tag --root .`, and `/release` enforces a pre-tag Version Sync Gate and post-tag CI Green Gate.
+- **Validation Gate:** `test:unit` (Node + Python tests, `scripts/ci/check_plugin_paths.py --root .` ensuring every `kit/skills/*/SKILL.md` path resolves in the packaged plugin with zero hardcoded `.agents/skills/` or `.agents/scripts/` references, and `release.py check-manifests` ensuring `package.json`, `plugin.json`, and `kit/VERSION` share the same SemVer) and `pack:smoke` (`npm pack` + clean global install + `shuharispec list/init/doctor`) block publishing if any runtime file or manifest version drifts. Tag jobs (`publish:preprod`, `publish:prod`) enforce `release.py validate-tag --root .`, and `/release` enforces a pre-tag Version Sync Gate and post-tag CI Green Gate.
 - **Hosting:** GitLab Generic Package Registry stores `.tgz` tarballs with SHA-256 verification; `publish:prod` creates a GitLab Release and runs `npm publish --access public` conditionally when `NPM_TOKEN` is configured; GitLab Pages publishes `manifest.json` and zero-PII `cohorts.json`.
 
 ### 2.5 Guided `/setup` Workflow & Modular Adapters
