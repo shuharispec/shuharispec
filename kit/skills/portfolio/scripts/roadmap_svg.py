@@ -97,9 +97,10 @@ def render_roadmap_svg(
     for idx, item in enumerate(scheduled):
         y = top_y + idx * row_h
         s_d = date.fromisoformat(item["startDate"][:10])
-        e_d = date.fromisoformat(item["endDate"][:10]) + timedelta(days=1)
+        is_post_dev = item.get("dateSource") == "post_dev" or int(item.get("durationDays") or 0) == 0
+        e_d = s_d if is_post_dev else date.fromisoformat(item["endDate"][:10]) + timedelta(days=1)
         x = chart_x + ((s_d - min_d).days / span_days) * chart_w
-        w = max(44.0, ((e_d - s_d).days / span_days) * chart_w)
+        w = 8.0 if is_post_dev else max(6.0, ((e_d - s_d).days / span_days) * chart_w)
         is_cp = bool(item.get("isCriticalPath"))
         is_dashed = item.get("barStyle") == "dashed" or item.get("dateSource") in ("draft", "estimated", "projected")
         if item.get("dateSource") == "projected" and item.get("effortSource") != "draft":

@@ -138,7 +138,7 @@ Drives the **Refinement** stage (`RefinBacklog` -> `Refin` -> `ProtBacklog` or `
 
 ### `/refin start <issue-id>` *(Automatic)*
 1. Read Kanban issue `#<id>` (`glab issue view <id>`), scan `docs/features/` (current photo), check `docs/glossary.md` + `docs/meetings/README.md` (`status: approved` decisions), and check open concurrent issues in the same domain.
-2. Cut branch `refin/<id>-<slug>` from clean `main` (if complex contracts/transient spec will be authored) and move `RefinBacklog` -> `Refin` atomically. *(Optional early `draft` sizing may be recorded via `estimate_sp.py score --event draft` without applying `sp:*` labels.)*
+2. Cut branch `refin/<id>-<slug>` from clean `main` (if complex contracts/transient spec will be authored), move `RefinBacklog` -> `Refin` atomically, and automatically record/revise the preliminary `draft` estimate via `estimate_sp.py score --event draft` (without applying `sp:*` labels). Update the `draft` entry automatically whenever `/refin summary`, `/refin plan`, or `/refin check` refines scope before `/refin finish`.
 3. Output in chat: **Problem & Business Context**, **Current Living Photo (`docs/features/`) & Impacted Modules**, **Expected Delta (`Added / Modified / Removed`)**, and **Open Questions & Edge Cases** (pause for PO/Tech Lead answers).
 
 ### `/refin check` *(Automatic)*

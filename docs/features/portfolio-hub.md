@@ -2,7 +2,7 @@
 
 - **Domain:** `portfolio-hub`
 - **Status:** Active
-- **Last Synced Story:** `#11`
+- **Last Synced Story:** `#14`
 
 ---
 
@@ -32,20 +32,17 @@ Provides multi-repository portfolio governance using a **Hub & Satellite** archi
   - **Offline / Unreachable Fallback:** Falls back to the satellite's latest cached snapshot entry with `status: "cached"` and a `staleWarning` instead of aborting.
   - Supports `--mock` fixture mode and `--offline` mode.
 
-### 2.3 Queue-Based Capacity Scheduler (RCPSP), Guardrails & Prioritization (`#9`, `#11`)
-- **`cpm_engine.py`:** Builds a cross-satellite DAG from `docs/portfolio/objectives.json` (`blocks` / `depends_on`, optional `schedulingOrder`) and the latest snapshot.
+### 2.3 Queue-Based Capacity Scheduler (RCPSP), Team-Map Inference & Critical Chain (`#9`, `#11`, `#13`, `#14`)
+- **`cpm_engine.py`:** Builds a cross-satellite DAG from `docs/portfolio/objectives.json` (`blocks` / `depends_on`, `milestones[]`, optional `schedulingOrder`) and the latest snapshot.
   - **Cycle Detection:** Fails fast with `CycleError` and the exact cycle path (`A#12 -> B#15 -> A#12`) without writing outputs.
-  - **Queue-Based Capacity Leveling (RCPSP):** Schedules open items over `workdaysOnly: true` (Mon–Fri, or 7d/wk) in priority queue order (`active stage > manual schedulingOrder > stage rank > Objective weight > prio:* > key`) using `mode: "serial"` (`WIP = 1` global default for solo) or `"per-assignee"` (`resourceLimits`).
+  - **Queue-Based Capacity Leveling (RCPSP):** Schedules open items over `workdaysOnly: true` (Mon–Fri, or 7d/wk) using `mode: "per-assignee"` (`WIP = 1` default) or `"serial"`. Active WIP (`Development`/`Prototype`/`post-Dev`) drains first (`-activeStageRank`), while waiting items (`Refin`, `*Backlog`, `Open`) strictly prioritize Business Objective weight (`-objectiveWeight` > `-activeStageRank` > `-priorityRank` supporting EN & PT-BR `prio:alta`/`media`/`baixa`). Post-Dev stages (`QABacklog`, `QA`, `Done`, `Staging*`, `PreProd*`) schedule as `0d` markers; `paused` objectives/satellites are excluded to the unscheduled tray.
+  - **Team-Map Resource Inference:** When an issue has no explicit GitLab assignee, resolves active `Dev` member(s) from the satellite's `.agents/team-map.json` (1 `Dev` -> queues on that person across satellites; `>= 2` `Dev`s -> assigns earliest free `Dev`; per-satellite fallback only if `team-map.json` is absent).
+  - **Simplified Critical Chain:** Combines logical (`blocks`/`depends_on`) and same-resource sequencing edges to compute both Portfolio Critical Path (`isCriticalPath`) and Per-Objective Critical Chain (`isObjectiveCritical`).
   - **Effort Fallback Cascade:** `spEffective` (`spRevised > spBaseline > spDraft > sp:* label`) via `velocitySpPerWeek`, `defaultDays` (`3` workdays default, badged `~est` dashed) for unestimated non-bugs, and `bugSlotDays` (`1` workday operational slot) for `type:bug` (`0 SP`).
-  - **Target Guardrails:** Treats `issue.dueDate`, `milestone.dueDate`, and `Objective.targetDate` as non-forcing guardrails, computing slack (`-Nd` green) or overrun (`+Nd` red) against the leveled `endDate`.
-  - Computes `es`, `ef`, `ls`, `lf`, `slack`, and `isCriticalPath` without ever mutating satellite SP or dates.
-- **`resource_conflicts.py`:** Flags overlapping cross-satellite assignments per canonical `.agents/team-map.json` `id` (zero PII):
-  - `HIGH`: ≥ 2 overlapping Critical Path items across distinct satellites.
-  - `MEDIUM`: overlapping active items exceeding `wipLimit` (default `2`, overridable via `portfolio.resourceLimits.perUser.<id>.wipLimit`).
-- **`/portfolio prioritize` (`prioritize.py`):** Ranks open items by Objective weight × Critical Path boost; dry-run prints exact cross-repo `glab` `prio:*` swap commands and `[Hub]` notes; `--apply --yes` executes only after **1 OK Gate**.
+  - **Multi-Milestone Objectives & 3-State Risk Signaling:** Evaluates `objectives[].milestones[]` (or legacy `targetDate`) as `on_track` (slack `> atRiskSlackDays` [default `2`] workdays & frozen SP), `at_risk` (slack `0–2d` or any contributing item still `draft`/`~est`), or `delayed` (`+Nd` overrun).
 
-### 2.4 Dual-View Roadmap, *What-If* Simulator & Deterministic Exports (`#9`, `#11`)
+### 2.4 Unified Roadmap Dashboard, *What-If* Simulator & Deterministic Exports (`#9`, `#11`, `#14`)
 - **`/portfolio roadmap` (`roadmap_html.py`, `roadmap_svg.py`, `roadmap_md.py`):**
-  - **Interactive HTML (`reports/portfolio-roadmap.html`):** Zero-dependency standalone **Macro View** (priority-ordered Satellite swimlanes with empty-satellite toggle, Objective swimlanes, date axis ticks, solid committed vs. dashed `draft`/`~est` bars, vertical Milestone/Objective/Due guardrail lines with `-Nd`/`+Nd`, Critical Path highlight, SVG dependency arrows, Item Detail Drawer) + **Calendar View** (monthly grid synchronized with live *What-If* state and guardrail date badges) + **Rich Issue Tooltips** on hover (full title, window, effort source, guardrail variance, owners) + **Interactive *What-If* Queue Simulator** (`↑`/`↓` reorder, inline `prio:*` selector, `serial`/`per-assignee` mode toggle, live JS recalculation, and copyable `objectives.json` `schedulingOrder` + `glab` command exports — read-only with 1 OK Gate), **Detailed View** (multi-filter drill-down + Priority Dry-Run preview), inline Static SVG tab, `en` / `pt-BR`, and Dark/Light themes.
-  - **Deterministic SVG (`docs/portfolio/roadmap.svg`) & Markdown (`docs/portfolio/ROADMAP.md`):** Byte-identical across reruns on the same snapshot (no wall-clock timestamps; locked to `capturedAt`).
+  - **Interactive HTML (`reports/portfolio-roadmap.html`):** Zero-dependency standalone **Executive Summary by Business Objective** (health status, progress, remaining SP, next milestone, live `↑`/`↓` priority controls) + **Unified Timeline View** (default **By Objective** swimlanes with toggle to **By Project**, two-tier top Calendar Header with `Fit | Day | Week | Month` Zoom, strictly effort-proportional bars, solid frozen vs. dashed `draft`/`~est` bars, `0d` post-Dev markers, scoped Objective milestones inside their own swimlane, yellow `#F59E0B` dependency arrows, Critical Chain border + `CP` badge, rich hover tooltips, Item Detail Drawer, and Copy/Download `objectives.json` export — read-only with 1 OK Gate), **Detailed View**, inline Static SVG tab, `en` / `pt-BR`, and Dark/Light themes.
+  - **Deterministic SVG (`docs/portfolio/roadmap.svg`) & Markdown (`docs/portfolio/ROADMAP.md`):** Byte-identical across reruns on the same snapshot (locked to `capturedAt`), including Objective Executive Summary in Markdown.
   - Supports `--mock` and `--lang en|pt-BR`.

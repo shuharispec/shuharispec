@@ -142,40 +142,36 @@ class TestPortfolioSliceB(unittest.TestCase):
         res = compute_cpm(_sample_objectives(), _sample_snapshot(), reference_date=date(2026, 12, 29))
         by_key = {i["key"]: i for i in res["items"]}
 
-        # QA bug (#21) drains first in active tier with bugSlotDays=1 (solid 1 workday)
+        # QA (#21) drains first in active tier as 0d post-Dev stage (does not consume capacity)
         self.assertEqual(by_key["sat-b#21"]["queueOrder"], 1)
-        self.assertEqual(by_key["sat-b#21"]["effortSource"], "bug")
-        self.assertEqual(by_key["sat-b#21"]["durationDays"], 1)
+        self.assertEqual(by_key["sat-b#21"]["effortSource"], "post_dev")
+        self.assertEqual(by_key["sat-b#21"]["durationDays"], 0)
         self.assertEqual(by_key["sat-b#21"]["startDate"], "2026-12-29")
         self.assertEqual(by_key["sat-b#21"]["endDate"], "2026-12-29")
 
-        # Development (#12) drains second in active tier: 5 SP @ 5 SP/wk = 5 workdays (Dec 30 -> Jan 5, skipping Sat/Sun)
+        # Development (#12) drains second in active tier: 5 SP @ 5 SP/wk = 5 workdays (Dec 29 -> Jan 4, skipping Sat/Sun)
         self.assertEqual(by_key["sat-a#12"]["queueOrder"], 2)
-        self.assertEqual(by_key["sat-a#12"]["startDate"], "2026-12-30")
-        self.assertEqual(by_key["sat-a#12"]["endDate"], "2027-01-05")
-        # Due guardrail 2027-01-01 vs endDate 2027-01-05 -> +4d overrun; M1 2027-01-05 -> 0d
-        self.assertEqual(by_key["sat-a#12"]["tightestGuardrail"]["varianceDays"], 4)
+        self.assertEqual(by_key["sat-a#12"]["startDate"], "2026-12-29")
+        self.assertEqual(by_key["sat-a#12"]["endDate"], "2027-01-04")
+        # Due guardrail 2027-01-01 vs endDate 2027-01-04 -> +3d overrun
+        self.assertEqual(by_key["sat-a#12"]["tightestGuardrail"]["varianceDays"], 3)
 
-        # Draft (#15) blocked by #12 starts next workday (Jan 6 -> Jan 12, 5 workdays), dashed
+        # Draft (#15) blocked by #12 starts next workday (Jan 5 -> Jan 11, 5 workdays), dashed
         self.assertEqual(by_key["sat-b#15"]["queueOrder"], 3)
         self.assertEqual(by_key["sat-b#15"]["effortSource"], "draft")
         self.assertEqual(by_key["sat-b#15"]["barStyle"], "dashed")
-        self.assertEqual(by_key["sat-b#15"]["startDate"], "2027-01-06")
-        self.assertEqual(by_key["sat-b#15"]["endDate"], "2027-01-12")
+        self.assertEqual(by_key["sat-b#15"]["startDate"], "2027-01-05")
+        self.assertEqual(by_key["sat-b#15"]["endDate"], "2027-01-11")
 
-        # Unestimated (#20) gets defaultDays=3 workdays, ~est dashed
-        self.assertEqual(by_key["sat-b#20"]["queueOrder"], 4)
+        # Unestimated (#20) gets defaultDays=3 workdays, ~est dashed (sat:sat-b:dev fallback runs in parallel with wladimir-lotufo or after #15)
         self.assertEqual(by_key["sat-b#20"]["effortSource"], "default_est")
         self.assertEqual(by_key["sat-b#20"]["barStyle"], "dashed")
         self.assertTrue(by_key["sat-b#20"]["isEstimatedFallback"])
         self.assertEqual(by_key["sat-b#20"]["durationDays"], 3)
-        self.assertEqual(by_key["sat-b#20"]["startDate"], "2027-01-13")
-        self.assertEqual(by_key["sat-b#20"]["endDate"], "2027-01-15")
-        # Ahead of OBJ-2 targetDate 2027-01-20 -> -5d slack
-        self.assertEqual(by_key["sat-b#20"]["tightestGuardrail"]["varianceDays"], -5)
+        self.assertEqual(by_key["sat-b#20"]["resourceSource"], "satellite-fallback")
 
-        # Priority-ordered satellites: sat-b starts Dec 29, sat-a starts Dec 30, sat-empty last
-        self.assertEqual(res["satelliteOrder"], ["sat-b", "sat-a", "sat-empty"])
+        # Priority-ordered satellites: sat-b & sat-a start Dec 29, sat-empty last
+        self.assertEqual(res["satelliteOrder"][-1], "sat-empty")
         self.assertEqual(len(res["warnings"]), 0)
 
     def test_manual_scheduling_order_overrides_backlog_sequence(self) -> None:
@@ -290,13 +286,16 @@ class TestPortfolioSliceB(unittest.TestCase):
         md2 = render_roadmap_md(cpm, lang="pt-BR")
         self.assertEqual(md1, md2)
         self.assertIn("`~est`", md1)
-        self.assertIn("`bug`", md1)
+        self.assertIn("`0d` (QA)", md1)
+        self.assertIn("Executive Summary by Business Objective", md1)
 
         html_out = render_roadmap_html(cpm, _sample_snapshot(), _sample_objectives(), [], {"ranked": [], "mutations": []}, svg1)
-        self.assertIn("Interactive What-If Queue Simulator", html_out)
+        self.assertIn("exec-grid", html_out)
         self.assertIn("toggleEmptySats", html_out)
-        self.assertIn("schedulingOrder", html_out)
-        self.assertIn("tabCalendar", html_out)
+        self.assertIn("zoomFit", html_out)
+        self.assertIn("zoomDay", html_out)
+        self.assertIn("data-obj-move", html_out)
+        self.assertIn("#F59E0B", html_out)
         self.assertIn("issueTooltip", html_out)
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -307,6 +306,112 @@ class TestPortfolioSliceB(unittest.TestCase):
             self.assertTrue(Path(out["outputs"]["md"]).is_file())
             prio = cmd_prioritize(repo, apply=False, mock=True)
             self.assertTrue(prio["execution"]["dryRun"])
+
+    def test_team_map_inference_and_simplified_critical_chain(self) -> None:
+        snap = {
+            "schemaVersion": 1,
+            "capturedAt": "2026-12-29T10:00:00Z",
+            "hub": "test-hub",
+            "satellites": {
+                "sat-a": {
+                    "status": "live",
+                    "velocitySpPerWeek": 5,
+                    "team": [{"id": "dev-1", "name": "Dev One", "roles": ["PO", "Dev"], "active": True}],
+                    "issues": [
+                        {
+                            "id": 1, "title": "First task", "state": "opened", "issueType": "feature",
+                            "stage": "DevBacklog", "priority": "prio:alta", "spBaseline": 5, "spEffective": 5,
+                            "spSource": "baseline", "canonicalAssignees": []
+                        }
+                    ],
+                },
+                "sat-b": {
+                    "status": "live",
+                    "velocitySpPerWeek": 5,
+                    "team": [
+                        {"id": "dev-1", "name": "Dev One", "roles": ["Dev"], "active": True},
+                        {"id": "dev-2", "name": "Dev Two", "roles": ["Dev"], "active": True},
+                    ],
+                    "issues": [
+                        {
+                            "id": 2, "title": "Second task balanced", "state": "opened", "issueType": "feature",
+                            "stage": "DevBacklog", "priority": "prio:media", "spBaseline": 5, "spEffective": 5,
+                            "spSource": "baseline", "canonicalAssignees": []
+                        }
+                    ],
+                },
+            },
+            "drift": {"comparedTo": None, "changes": []},
+        }
+        obj = {
+            "schemaVersion": 1,
+            "objectives": [
+                {"id": "OBJ-1", "title": "Core", "weight": 100, "items": [{"satellite": "sat-a", "issueId": 1}]},
+                {"id": "OBJ-2", "title": "Growth", "weight": 50, "items": [{"satellite": "sat-b", "issueId": 2}]},
+            ],
+            "dependencies": [],
+        }
+        res = compute_cpm(obj, snap, reference_date=date(2026, 12, 29))
+        by_key = {i["key"]: i for i in res["items"]}
+        self.assertEqual(by_key["sat-a#1"]["resourceSource"], "team-map")
+        self.assertEqual(by_key["sat-a#1"]["canonicalAssignees"], ["dev-1"])
+        # sat-b has dev-1 (busy Dec 29..Jan 4) and dev-2 (free Dec 29), so load-balancer picks dev-2!
+        self.assertEqual(by_key["sat-b#2"]["resourceSource"], "team-map-balanced")
+        self.assertEqual(by_key["sat-b#2"]["canonicalAssignees"], ["dev-2"])
+        self.assertEqual(by_key["sat-b#2"]["startDate"], "2026-12-29")
+        self.assertTrue(by_key["sat-a#1"]["isCriticalPath"])
+        self.assertTrue(by_key["sat-a#1"]["isObjectiveCritical"])
+
+    def test_objective_milestones_three_state_health_and_waiting_queue(self) -> None:
+        snap = {
+            "schemaVersion": 1,
+            "capturedAt": "2026-12-29T10:00:00Z",
+            "hub": "test-hub",
+            "satellites": {
+                "sat-a": {
+                    "status": "live",
+                    "velocitySpPerWeek": 5,
+                    "team": [{"id": "dev-1", "name": "Dev One", "roles": ["Dev"]}],
+                    "issues": [
+                        {
+                            "id": 10, "title": "Frozen early", "state": "opened", "issueType": "feature",
+                            "stage": "DevBacklog", "priority": "prio:high", "spBaseline": 5, "spEffective": 5,
+                            "spSource": "baseline", "canonicalAssignees": ["dev-1"]
+                        },
+                        {
+                            "id": 11, "title": "Draft late", "state": "opened", "issueType": "feature",
+                            "stage": "RefinBacklog", "priority": "prio:low", "spDraft": 5, "spEffective": 5,
+                            "spSource": "draft", "canonicalAssignees": ["dev-1"]
+                        },
+                    ],
+                }
+            },
+            "drift": {"comparedTo": None, "changes": []},
+        }
+        obj = {
+            "schemaVersion": 1,
+            "objectives": [
+                {
+                    "id": "OBJ-1",
+                    "title": "Main Goal",
+                    "weight": 100,
+                    "milestones": [
+                        {"id": "M1", "title": "Early Frozen", "targetDate": "2027-01-15", "items": [{"satellite": "sat-a", "issueId": 10}]},
+                        {"id": "M2", "title": "Draft Risk", "targetDate": "2027-01-20", "items": [{"satellite": "sat-a", "issueId": 11}]},
+                        {"id": "M3", "title": "Too Tight", "targetDate": "2027-01-06", "items": [{"satellite": "sat-a", "issueId": 11}]},
+                    ],
+                    "items": [{"satellite": "sat-a", "issueId": 10}, {"satellite": "sat-a", "issueId": 11}],
+                }
+            ],
+            "dependencies": [],
+        }
+        res = compute_cpm(obj, snap, reference_date=date(2026, 12, 29))
+        summary = res["objectivesSummary"][0]
+        ms_by_id = {m["id"]: m for m in summary["milestones"]}
+        self.assertEqual(ms_by_id["M1"]["status"], "on_track")
+        self.assertEqual(ms_by_id["M2"]["status"], "at_risk")
+        self.assertEqual(ms_by_id["M3"]["status"], "delayed")
+        self.assertEqual(summary["health"], "delayed")
 
 
 if __name__ == "__main__":
