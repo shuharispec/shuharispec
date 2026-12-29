@@ -308,6 +308,70 @@ class TestPortfolioSliceB(unittest.TestCase):
             prio = cmd_prioritize(repo, apply=False, mock=True)
             self.assertTrue(prio["execution"]["dryRun"])
 
+    def test_waiting_queue_prefers_objective_weight_over_stage_and_supports_done_ptbr(self) -> None:
+        obj = {
+            "schemaVersion": 1,
+            "objectives": [
+                {
+                    "id": "OBJ-02",
+                    "title": "Higher Priority",
+                    "weight": 95,
+                    "targetDate": "2027-01-15",
+                    "items": [
+                        {"satellite": "sat-a", "issueId": 1},
+                        {"satellite": "sat-a", "issueId": 2},
+                    ],
+                },
+                {
+                    "id": "OBJ-03",
+                    "title": "Lower Priority",
+                    "weight": 85,
+                    "targetDate": "2027-01-15",
+                    "items": [{"satellite": "sat-b", "issueId": 3}],
+                },
+                {
+                    "id": "OBJ-04",
+                    "title": "Done Active Item",
+                    "weight": 50,
+                    "targetDate": "2027-01-31",
+                    "items": [{"satellite": "sat-b", "issueId": 4}],
+                },
+            ],
+            "dependencies": [],
+        }
+        snap = {
+            "schemaVersion": 1,
+            "capturedAt": "2026-12-29T00:00:00Z",
+            "hub": "test-hub",
+            "satellites": {
+                "sat-a": {
+                    "status": "live",
+                    "velocitySpPerWeek": 5,
+                    "issues": [
+                        {"id": 1, "title": "PT-BR media", "state": "opened", "issueType": "feature", "stage": None, "priority": "prio:media", "canonicalAssignees": []},
+                        {"id": 2, "title": "PT-BR alta", "state": "opened", "issueType": "feature", "stage": None, "priority": "prio:alta", "canonicalAssignees": []},
+                    ],
+                },
+                "sat-b": {
+                    "status": "live",
+                    "velocitySpPerWeek": 5,
+                    "issues": [
+                        {"id": 3, "title": "StagingBacklog lower weight", "state": "opened", "issueType": "feature", "stage": "StagingBacklog", "priority": "prio:high", "canonicalAssignees": []},
+                        {"id": 4, "title": "Done item", "state": "opened", "issueType": "feature", "stage": "Done", "priority": "prio:low", "canonicalAssignees": []},
+                    ],
+                },
+            },
+        }
+        cpm = compute_cpm(obj, snap, reference_date=date(2026, 12, 29))
+        by_key = {it["key"]: it for it in cpm["items"]}
+        ordered = [it["key"] for it in sorted(cpm["items"], key=lambda x: x["queueOrder"])]
+        # Done is activeGroup=0 so sat-b#4 goes first; among waiting items (activeGroup=1),
+        # OBJ-02 (weight 95, sat-a#2 prio:alta then sat-a#1 prio:media) precedes OBJ-03 (weight 85, StagingBacklog)
+        self.assertEqual(ordered, ["sat-b#4", "sat-a#2", "sat-a#1", "sat-b#3"])
+        self.assertEqual(by_key["sat-b#4"]["activeGroup"], 0)
+        self.assertEqual(by_key["sat-a#2"]["priorityRank"], 3)
+        self.assertEqual(by_key["sat-a#1"]["priorityRank"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

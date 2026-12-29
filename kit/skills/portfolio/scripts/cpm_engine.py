@@ -19,6 +19,7 @@ class CycleError(ValueError):
 ACTIVE_STAGE_RANK: dict[str, tuple[int, int]] = {
     "PreProdValidation": (0, 80),
     "StagingValidation": (0, 70),
+    "Done": (0, 65),
     "QA": (0, 60),
     "Development": (0, 50),
     "Prototype": (0, 40),
@@ -34,8 +35,11 @@ ACTIVE_STAGE_RANK: dict[str, tuple[int, int]] = {
 
 PRIO_RANK: dict[str, int] = {
     "prio:high": 3,
+    "prio:alta": 3,
     "prio:medium": 2,
+    "prio:media": 2,
     "prio:low": 1,
+    "prio:baixa": 1,
 }
 
 
@@ -256,7 +260,7 @@ def compute_cpm(
             stage = issue.get("stage")
             prio = issue.get("priority")
             active_group, stage_rank = ACTIVE_STAGE_RANK.get(str(stage or ""), (1, 0))
-            prio_rank = PRIO_RANK.get(str(prio or ""), 0)
+            prio_rank = PRIO_RANK.get(str(prio or "").strip().lower(), 0)
 
             nodes[k] = {
                 "key": k,
@@ -392,12 +396,16 @@ def compute_cpm(
         n = nodes[k]
         has_manual = 0 if k in manual_order else 1
         m_idx = manual_order.get(k, 0)
+        # In-progress WIP (activeGroup == 0) finishes higher-stage work first;
+        # waiting items (activeGroup == 1) prioritize higher Objective weight first.
+        primary = -n["activeStageRank"] if n["activeGroup"] == 0 else -n["objectiveWeight"]
+        secondary = -n["objectiveWeight"] if n["activeGroup"] == 0 else -n["activeStageRank"]
         return (
             n["activeGroup"],
             has_manual,
             m_idx,
-            -n["activeStageRank"],
-            -n["objectiveWeight"],
+            primary,
+            secondary,
             -n["priorityRank"],
             k,
         )

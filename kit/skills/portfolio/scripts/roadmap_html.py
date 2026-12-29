@@ -280,12 +280,12 @@ def render_roadmap_html(
   <script>
     const DATA = {payload_json};
     const STAGE_RANK = {{
-      PreProdValidation: [0, 80], StagingValidation: [0, 70], QA: [0, 60],
+      PreProdValidation: [0, 80], StagingValidation: [0, 70], Done: [0, 65], QA: [0, 60],
       Development: [0, 50], Prototype: [0, 40], Refin: [0, 30],
       PreProdBacklog: [1, 10], StagingBacklog: [1, 10], QABacklog: [1, 10],
       DevBacklog: [1, 10], ProtBacklog: [1, 10], RefinBacklog: [1, 10], Open: [1, 0]
     }};
-    const PRIO_RANK = {{ "prio:high": 3, "prio:medium": 2, "prio:low": 1 }};
+    const PRIO_RANK = {{ "prio:high": 3, "prio:alta": 3, "prio:medium": 2, "prio:media": 2, "prio:low": 1, "prio:baixa": 1 }};
     const I18N = {{
       en: {{
         title: "Portfolio Governance Roadmap", macro: "Macro View (Swimlanes & What-If)", calendar: "Calendar View", detailed: "Detailed View (Drill-Down)", svg: "Static SVG",
@@ -381,7 +381,7 @@ def render_roadmap_html(
           priority: effPrio,
           activeGroup: ag,
           activeStageRank: sr,
-          priorityRank: PRIO_RANK[effPrio] || 0,
+          priorityRank: PRIO_RANK[String(effPrio || "").toLowerCase()] || 0,
           durationDays: Math.max(1, Number(raw.durationDays || 1)),
         }};
         preds[raw.key] = [];
@@ -409,8 +409,13 @@ def render_roadmap_html(
           const ha = ka in orderIdx ? 0 : 1, hb = kb in orderIdx ? 0 : 1;
           if (ha !== hb) return ha - hb;
           if (ha === 0 && orderIdx[ka] !== orderIdx[kb]) return orderIdx[ka] - orderIdx[kb];
-          if (a.activeStageRank !== b.activeStageRank) return b.activeStageRank - a.activeStageRank;
-          if ((a.objectiveWeight || 0) !== (b.objectiveWeight || 0)) return (b.objectiveWeight || 0) - (a.objectiveWeight || 0);
+          if (a.activeGroup === 0) {{
+            if (a.activeStageRank !== b.activeStageRank) return b.activeStageRank - a.activeStageRank;
+            if ((a.objectiveWeight || 0) !== (b.objectiveWeight || 0)) return (b.objectiveWeight || 0) - (a.objectiveWeight || 0);
+          }} else {{
+            if ((a.objectiveWeight || 0) !== (b.objectiveWeight || 0)) return (b.objectiveWeight || 0) - (a.objectiveWeight || 0);
+            if (a.activeStageRank !== b.activeStageRank) return b.activeStageRank - a.activeStageRank;
+          }}
           if (a.priorityRank !== b.priorityRank) return b.priorityRank - a.priorityRank;
           return ka.localeCompare(kb);
         }});
