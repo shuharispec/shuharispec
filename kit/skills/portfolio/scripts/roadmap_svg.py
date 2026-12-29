@@ -47,7 +47,17 @@ def render_roadmap_svg(
     sat_order = cpm_result.get("satelliteOrder") or []
     sat_rank = {sid: idx for idx, sid in enumerate(sat_order)}
 
-    scheduled = [i for i in items if i.get("dateSource") != "unscheduled" and i.get("startDate") and i.get("endDate")]
+    done_release_stages = {
+        "Done", "StagingBacklog", "StagingValidation", "StagingValidated",
+        "PreProdBacklog", "PreProdValidation", "PreProdValidated", "Closed",
+    }
+    scheduled = [
+        i for i in items
+        if i.get("dateSource") != "unscheduled"
+        and i.get("startDate")
+        and i.get("endDate")
+        and str(i.get("stage") or "") not in done_release_stages
+    ]
     scheduled.sort(
         key=lambda i: (
             sat_rank.get(str(i.get("satellite")), 999),

@@ -241,6 +241,7 @@ def render_roadmap_html(
           <option value="per-assignee">per-assignee (WIP=1)</option>
           <option value="serial">serial (Global WIP=1)</option>
         </select>
+        <button class="btn" id="toggleDoneItems">Show completed (0)</button>
         <button class="btn" id="toggleEmptySats">Show empty satellites (0)</button>
         <button class="btn" id="resetWhatIf">Reset What-If</button>
         <button class="btn" id="langBtn">{'EN' if payload['defaultLang'] == 'pt-BR' else 'PT-BR'}</button>
@@ -283,6 +284,7 @@ def render_roadmap_html(
   <script>
     const DATA = {payload_json};
     const POST_DEV_STAGES = new Set(["PreProdValidation","StagingValidation","Done","QA","PreProdBacklog","StagingBacklog","QABacklog"]);
+    const DONE_RELEASE_STAGES = new Set(["Done","StagingBacklog","StagingValidation","StagingValidated","PreProdBacklog","PreProdValidation","PreProdValidated","Closed"]);
     const STAGE_RANK = {{
       PreProdValidation: [0, 80], StagingValidation: [0, 70], Done: [0, 65], QA: [0, 60],
       PreProdBacklog: [0, 58], StagingBacklog: [0, 56], QABacklog: [0, 54],
@@ -305,6 +307,7 @@ def render_roadmap_html(
         exportTitle: "Export Updated objectives.json (1 OK Gate for repo writes)",
         copyBtn: "Copy objectives.json", downloadBtn: "Download objectives.json", copied: "Copied!",
         showEmpty: "Show empty projects", hideEmpty: "Hide empty projects",
+        showDone: "Show completed", hideDone: "Hide completed",
         prioTitle: "Strategic Prioritization Dry-Run (1 OK Gate required for --apply)",
         searchPlaceholder: "Search issue, project, resource...", allObjectives: "All Objectives",
         allSatellites: "All Projects", allSources: "All Effort Sources", cpOnly: "Critical Chain Only", driftOnly: "Drift Only",
@@ -324,6 +327,7 @@ def render_roadmap_html(
         exportTitle: "Exportar objectives.json Atualizado (1 OK Gate para gravar no repo)",
         copyBtn: "Copiar objectives.json", downloadBtn: "Baixar objectives.json", copied: "Copiado!",
         showEmpty: "Mostrar projetos vazios", hideEmpty: "Ocultar projetos vazios",
+        showDone: "Mostrar concluídas", hideDone: "Ocultar concluídas",
         prioTitle: "Simulação de Priorização Estratégica (1 OK Gate para --apply)",
         searchPlaceholder: "Buscar issue, projeto, recurso...", allObjectives: "Todos os Objetivos",
         allSatellites: "Todos os Projetos", allSources: "Todas as Fontes", cpOnly: "Somente Caminho Crítico", driftOnly: "Somente Com Desvio",
@@ -335,6 +339,7 @@ def render_roadmap_html(
       view: "macro", groupBy: "objective", zoom: "fit", lang: DATA.defaultLang, theme: "dark",
       mode: (DATA.scheduling && DATA.scheduling.mode) || "per-assignee",
       showEmptySats: false,
+      showDoneItems: false,
       objOrder: [...(DATA.objectives || [])].sort((a, b) => (b.weight || 0) - (a.weight || 0)).map(o => o.id),
       manualOrder: (DATA.schedulingOrder || []).map(x => `${{x.satellite}}#${{x.issueId}}`),
       prioOverrides: {{}},
@@ -642,7 +647,10 @@ def render_roadmap_html(
       document.getElementById("zoomWrap").style.display = state.view === "macro" ? "flex" : "none";
       document.getElementById("groupToggleWrap").style.display = state.view === "macro" ? "flex" : "none";
 
-      const emptyCount = Object.keys(DATA.satellites).filter(sid => !sim.items.some(i => i.satellite === sid && i.dateSource !== "unscheduled")).length;
+      const doneCount = sim.items.filter(i => i.dateSource !== "unscheduled" && DONE_RELEASE_STAGES.has(String(i.stage || ""))).length;
+      document.getElementById("toggleDoneItems").textContent = `${{state.showDoneItems ? t("hideDone") : t("showDone")}} (${{doneCount}})`;
+      const visibleSched = sim.items.filter(i => i.dateSource !== "unscheduled" && (state.showDoneItems || !DONE_RELEASE_STAGES.has(String(i.stage || ""))));
+      const emptyCount = Object.keys(DATA.satellites).filter(sid => !visibleSched.some(i => i.satellite === sid)).length;
       document.getElementById("toggleEmptySats").textContent = `${{state.showEmptySats ? t("hideEmpty") : t("showEmpty")}} (${{emptyCount}})`;
 
       const cpItems = sim.items.filter(i => i.isCriticalPath);
@@ -697,7 +705,7 @@ def render_roadmap_html(
     }}
 
     function renderMacro(sim, unsched) {{
-      const scheduled = sim.items.filter(i => i.dateSource !== "unscheduled");
+      const scheduled = sim.items.filter(i => i.dateSource !== "unscheduled" && (state.showDoneItems || !DONE_RELEASE_STAGES.has(String(i.stage || ""))));
       const totalDays = Math.max(1, Math.round((parseIso(sim.timelineEnd) - parseIso(sim.timelineStart)) / 86400000));
       const pxPerDay = {{ fit: 0, day: 44, week: 18, month: 7 }}[state.zoom] || 0;
       const ganttStyle = pxPerDay > 0 ? `width:${{Math.max(920, 260 + totalDays * pxPerDay)}}px;` : `width:100%;`;
@@ -710,7 +718,7 @@ def render_roadmap_html(
             sub: `${{o.doneItems}}/${{o.totalItems}} • ${{o.remainingSp}} SP`,
             milestones: o.milestones || [],
             items: scheduled.filter(i => i.objectiveId === o.id).sort((a, b) => (a.queueOrder || 0) - (b.queueOrder || 0))
-          }}))
+          }})).filter(g => g.items.length > 0)
         : sim.satelliteOrder.map(id => {{
             const sat = DATA.satellites[id] || {{ name: id, status: "live", velocitySpPerWeek: 8 }};
             const satItems = scheduled.filter(i => i.satellite === id).sort((a, b) => (a.queueOrder || 0) - (b.queueOrder || 0));
@@ -941,6 +949,7 @@ def render_roadmap_html(
     }}
 
     document.getElementById("schedModeSel").addEventListener("change", e => {{ state.mode = e.target.value; render(); }});
+    document.getElementById("toggleDoneItems").addEventListener("click", () => {{ state.showDoneItems = !state.showDoneItems; render(); }});
     document.getElementById("toggleEmptySats").addEventListener("click", () => {{ state.showEmptySats = !state.showEmptySats; render(); }});
     document.getElementById("resetWhatIf").addEventListener("click", () => {{
       state.objOrder = [...(DATA.objectives || [])].sort((a, b) => (b.weight || 0) - (a.weight || 0)).map(o => o.id);

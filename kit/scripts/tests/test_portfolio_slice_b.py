@@ -291,6 +291,8 @@ class TestPortfolioSliceB(unittest.TestCase):
 
         html_out = render_roadmap_html(cpm, _sample_snapshot(), _sample_objectives(), [], {"ranked": [], "mutations": []}, svg1)
         self.assertIn("exec-grid", html_out)
+        self.assertIn("toggleDoneItems", html_out)
+        self.assertIn("DONE_RELEASE_STAGES", html_out)
         self.assertIn("toggleEmptySats", html_out)
         self.assertIn("zoomFit", html_out)
         self.assertIn("zoomDay", html_out)
