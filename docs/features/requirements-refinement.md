@@ -3,7 +3,7 @@
 - **Domain:** `requirements-refinement`
 - **Capability:** `overview`
 - **Status:** `Active`
-- **Last Synced Story:** `#10`
+- **Last Synced Story:** `#14`
 
 ---
 
@@ -47,7 +47,7 @@ Provides ShuhariSpec's tool-agnostic requirements refinement engine (`/refin`) a
 - **BR-03 (Elastic 2-Level Hierarchy):** Compact domains stay as `docs/features/<domain>.md`; composite domains (> ~250 lines or > 3 capabilities) split into `docs/features/<domain>/_index.md` + `<capability>.md`.
 - **BR-04 (English Core, Localizable Projects):** ShuhariSpec core rules, skills, and templates remain in English; individual projects may override working language (e.g., `pt-BR`) for generated stories and feature specs.
 - **BR-05 (Atomic Rollback & Hotfix Fidelity):** Because `docs/features/` is committed alongside code, `git revert`, rollbacks, and hotfix branches keep every environment's functional photo aligned automatically.
-- **BR-06 (Deterministic SP Sizing & Progressive Draft-to-Baseline Lock):** Non-bug stories may record preliminary `event: "draft"` (`sp_draft`) sizing during `Open`/`Idea`/`RefinBacklog`/`Refin` (never labeled `sp:*` on the Kanban board and excluded by default from `estimate_sp.py budget` and `/kpi` `TCO / SP Done`, unless `--include-drafts` is passed for ROM budgeting). Refined non-bug stories are scored via `/estimates` (open linear `D1–D4 >= 0`, proportional to manipulated artifacts, rules, risks, and tests, mapped to infinite Fibonacci `sp:1, 2, 3, 5, 8, 13, 21, 34, 55, 89+` with no `> 13` split block) and locked as `sp_baseline` in `docs/metrics/estimates.jsonl` at `/refin finish` (preserving prior `sp_draft` for Cone of Uncertainty tracking). Post-`Prototype` revisions (`sp_revised`) require an existing committed `sp_baseline` and an approved scope-change `--reason`; SP is frozen in `Development`, and `type:bug` carries no `sp:*` label (`0 SP`).
+- **BR-06 (Deterministic SP Sizing & Automatic Draft-to-Baseline Lock):** Non-bug stories automatically record an initial `event: "draft"` (`sp_draft`) estimate upon creation (`/idea`, `/refin start`) and revise `sp_draft` automatically as refinement context arrives (`/refin summary`, `/refin plan`, `/refin check`) without applying `sp:*` Kanban labels (excluded by default from `estimate_sp.py budget` and `/kpi` `TCO / SP Done`, unless `--include-drafts` is passed). At `/refin finish`, `sp_baseline` is locked in `docs/metrics/estimates.jsonl` via `/estimates` (`D1–D4 >= 0` -> infinite Fibonacci `sp:1..sp:89+`) and applied as `sp:<N>`. Post-`Prototype` revisions (`sp_revised`) require an existing `sp_baseline` and an approved scope-change `--reason`; SP is frozen in `Development`, and `type:bug` carries no `sp:*` label (`0 SP`).
 
 ## 5. Interfaces, Data & UI References
 - **Governance Rules:** `.agents/rules/kanban-workflow.md` (tool-agnostic core), `.agents/rules/gitlab-kanban.md` (GitLab Free adapter)
