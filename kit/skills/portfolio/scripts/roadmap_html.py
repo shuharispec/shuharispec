@@ -151,6 +151,8 @@ def render_roadmap_html(
     .pill.projected {{ background: rgba(56, 189, 248, 0.12); color: var(--sky); border-color: rgba(56, 189, 248, 0.35); }}
     .pill.draft, .pill.estimated {{ background: rgba(245, 158, 11, 0.14); color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }}
     .pill.bug {{ background: rgba(239, 68, 68, 0.14); color: var(--red); border-color: rgba(239, 68, 68, 0.4); }}
+    .pill.post_dev {{ background: rgba(20, 184, 166, 0.14); color: var(--teal); border-color: rgba(20, 184, 166, 0.4); }}
+    .pill.paused {{ background: rgba(148, 163, 184, 0.14); color: var(--muted); border-color: var(--border-strong); }}
     .pill.slack {{ background: rgba(16, 185, 129, 0.14); color: var(--emerald); border-color: rgba(16, 185, 129, 0.4); }}
     .pill.overrun {{ background: rgba(239, 68, 68, 0.16); color: var(--red); border-color: rgba(239, 68, 68, 0.45); }}
     .pill.unscheduled {{ background: rgba(148, 163, 184, 0.14); color: var(--muted); border-color: var(--border-strong); }}
@@ -176,6 +178,7 @@ def render_roadmap_html(
     .gantt-bar {{ position: absolute; top: 0; height: 34px; border-radius: 8px; padding: 0 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 600; cursor: pointer; overflow: hidden; white-space: nowrap; border: 1.5px solid var(--sky); background: rgba(56, 189, 248, 0.16); color: var(--text); z-index: 2; }}
     .gantt-bar.dashed {{ border-style: dashed; border-color: var(--amber); background: repeating-linear-gradient(-45deg, rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.12) 6px, rgba(15, 23, 42, 0.15) 6px, rgba(15, 23, 42, 0.15) 12px); }}
     .gantt-bar.bug-bar {{ border-color: var(--red); background: rgba(239, 68, 68, 0.14); }}
+    .gantt-bar.post-dev {{ border-style: dotted; border-color: var(--teal); background: rgba(20, 184, 166, 0.10); }}
     .gantt-bar.cp {{ border-color: var(--cp); box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.35); }}
     .bar-title {{ overflow: hidden; text-overflow: ellipsis; }}
     .guardrail-line {{ position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--amber); z-index: 1; pointer-events: none; }}
@@ -382,7 +385,7 @@ def render_roadmap_html(
           activeGroup: ag,
           activeStageRank: sr,
           priorityRank: PRIO_RANK[String(effPrio || "").toLowerCase()] || 0,
-          durationDays: Math.max(1, Number(raw.durationDays || 1)),
+          durationDays: raw.durationDays === 0 ? 0 : Math.max(1, Number(raw.durationDays || 1)),
         }};
         preds[raw.key] = [];
         succs[raw.key] = [];
@@ -678,15 +681,16 @@ def render_roadmap_html(
                   ${{distinctGuardrails.map(gr => `<div class="guardrail-line ${{gr.isOverrun ? "overrun" : ""}}" style="left:${{dateToPct(gr.targetDate, sim.timelineStart, sim.timelineEnd).toFixed(2)}}%;"><span class="guardrail-tag">${{esc(gr.label)}} (${{esc(gr.targetDate.slice(5))}})</span></div>`).join("")}}
                   ${{g.items.length ? g.items.map(item => {{
                     const left = dateToPct(item.startDate, sim.timelineStart, sim.timelineEnd);
+                    const isPostDev = item.effortSource === "post_dev" || item.durationDays === 0;
                     const endPlusOne = toIso(addDays(parseIso(item.endDate), 1));
                     const right = dateToPct(endPlusOne, sim.timelineStart, sim.timelineEnd);
-                    const width = Math.max(7, right - left);
-                    const isDashed = item.barStyle === "dashed" || item.dateSource === "draft" || item.dateSource === "estimated";
+                    const widthStyle = isPostDev ? `width:auto;max-width:34%;` : `width:${{Math.max(7, right - left).toFixed(2)}}%;`;
+                    const isDashed = !isPostDev && (item.barStyle === "dashed" || item.dateSource === "draft" || item.dateSource === "estimated");
                     const isBug = item.effortSource === "bug";
                     const tight = item.tightestGuardrail;
                     const gPill = tight ? `<span class="pill ${{tight.varianceDays > 0 ? "overrun" : "slack"}}">${{tight.varianceDays > 0 ? "+" : ""}}${{tight.varianceDays}}d</span>` : "";
-                    const ePill = isBug ? '<span class="pill bug">bug</span>' : (item.effortSource === "default_est" ? '<span class="pill estimated">~est</span>' : (item.effortSource === "draft" ? '<span class="pill draft">draft</span>' : ''));
-                    return `<div class="bar-row"><div class="gantt-bar ${{isDashed ? "dashed" : ""}} ${{isBug ? "bug-bar" : ""}} ${{item.isCriticalPath ? "cp" : ""}}" data-key="${{esc(item.key)}}" style="left:${{left.toFixed(2)}}%;width:${{width.toFixed(2)}}%;"><span class="bar-title">#${{esc(item.id)}} ${{esc(item.title)}}</span><span>${{ePill}} ${{gPill}} ${{item.isCriticalPath ? '<span class="pill cp">CP</span>' : ''}}</span></div></div>`;
+                    const ePill = isPostDev ? `<span class="pill post_dev">0d • ${{esc(item.stage || "pós-Dev")}}</span>` : (isBug ? '<span class="pill bug">bug</span>' : (item.effortSource === "default_est" ? '<span class="pill estimated">~est</span>' : (item.effortSource === "draft" ? '<span class="pill draft">draft</span>' : '')));
+                    return `<div class="bar-row"><div class="gantt-bar ${{isDashed ? "dashed" : ""}} ${{isBug ? "bug-bar" : ""}} ${{isPostDev ? "post-dev" : ""}} ${{item.isCriticalPath ? "cp" : ""}}" data-key="${{esc(item.key)}}" style="left:${{left.toFixed(2)}}%;${{widthStyle}}"><span class="bar-title">#${{esc(item.id)}} ${{esc(item.title)}}</span><span>${{ePill}} ${{gPill}} ${{item.isCriticalPath ? '<span class="pill cp">CP</span>' : ''}}</span></div></div>`;
                   }}).join("") : `<div class="muted" style="font-size:12px;padding:8px 12px;">No open issues in this satellite.</div>`}}
                 </div>
               </div>`).join("")}}
@@ -745,7 +749,7 @@ def render_roadmap_html(
           <input id="fSearch" type="search" value="${{esc(state.search)}}" placeholder="${{t("searchPlaceholder")}}" />
           <select id="fObj"><option value="">${{t("allObjectives")}}</option>${{DATA.objectives.map(o => `<option value="${{esc(o.id)}}" ${{state.objFilter === o.id ? "selected" : ""}}>${{esc(o.id)}} (w:${{o.weight}})</option>`).join("")}}</select>
           <select id="fSat"><option value="">${{t("allSatellites")}}</option>${{Object.entries(DATA.satellites).map(([id, s]) => `<option value="${{esc(id)}}" ${{state.satFilter === id ? "selected" : ""}}>${{esc(s.name)}}</option>`).join("")}}</select>
-          <select id="fSrc"><option value="">${{t("allSources")}}</option><option value="revised" ${{state.srcFilter==="revised"?"selected":""}}>revised</option><option value="baseline" ${{state.srcFilter==="baseline"?"selected":""}}>baseline</option><option value="draft" ${{state.srcFilter==="draft"?"selected":""}}>draft</option><option value="label" ${{state.srcFilter==="label"?"selected":""}}>label</option><option value="default_est" ${{state.srcFilter==="default_est"?"selected":""}}>~est</option><option value="bug" ${{state.srcFilter==="bug"?"selected":""}}>bug</option></select>
+          <select id="fSrc"><option value="">${{t("allSources")}}</option><option value="revised" ${{state.srcFilter==="revised"?"selected":""}}>revised</option><option value="baseline" ${{state.srcFilter==="baseline"?"selected":""}}>baseline</option><option value="draft" ${{state.srcFilter==="draft"?"selected":""}}>draft</option><option value="label" ${{state.srcFilter==="label"?"selected":""}}>label</option><option value="default_est" ${{state.srcFilter==="default_est"?"selected":""}}>~est</option><option value="bug" ${{state.srcFilter==="bug"?"selected":""}}>bug</option><option value="post_dev" ${{state.srcFilter==="post_dev"?"selected":""}}>0d (post-Dev)</option><option value="paused" ${{state.srcFilter==="paused"?"selected":""}}>paused</option></select>
           <label class="chk-label"><input type="checkbox" id="fCp" ${{state.cpOnly ? "checked" : ""}} /> ${{t("cpOnly")}}</label>
           <label class="chk-label"><input type="checkbox" id="fDrift" ${{state.driftOnly ? "checked" : ""}} /> ${{t("driftOnly")}}</label>
         </div>
