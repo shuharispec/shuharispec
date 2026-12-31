@@ -81,8 +81,8 @@ Auxiliary labels: `Blocked`, `type:feature`, `type:bug`, `type:chore`, `type:doc
 ### 1. Bootstrap Labels & Board Columns (Idempotent)
 Creates all 15 Kanban column labels, 8 auxiliary KPI labels, and adds the 15 lists in exact order to the default GitLab Issue Board:
 ```bash
-python .agents/skills/gitlab-issues/scripts/bootstrap_board.py --dry-run
-python .agents/skills/gitlab-issues/scripts/bootstrap_board.py
+python <plugin-root>/skills/gitlab-issues/scripts/bootstrap_board.py --dry-run
+python <plugin-root>/skills/gitlab-issues/scripts/bootstrap_board.py
 ```
 
 ### 2. Generate Standalone HTML KPI Dashboard (ShuhariSpec Standard v3 — On-Demand Only)
@@ -94,38 +94,38 @@ Computes the 8 canonical **v3 Delivery & AI Cost** indicators (**Cumulative View
 5. `Business Rules (docs/features topics) / LT`
 6. `Active Work Hours / LT` (`%` active effort efficiency)
 7. `Tokens / LT` (Antigravity `transcript.jsonl` + Gemini CLI logs)
-8. `Token Cost (USD) / LT` (via `.agents/skills/gitlab-issues/resources/model_pricing.json`)
+8. `Token Cost (USD) / LT` (via `<plugin-root>/skills/gitlab-issues/resources/model_pricing.json`)
 
 Alongside Flow Efficiency, Weekly Throughput, Bottleneck Heatmap, Aging WIP, Fibonacci Velocity, Planned Roadmap, and the 17-Stage Flow diagram.
 
 KPI generation is **strictly on-demand** (never auto-triggered in CI or scheduled jobs). Prefer the `/kpi` slash command, or invoke the scripts directly:
 ```bash
 # On-demand live GitLab data with v3 worklog, delivery ledger & Git fallback
-python .agents/skills/gitlab-issues/scripts/kanban_kpi.py --project shuharispec/shuharispec --output reports/shuharispec-kpi.html --worklog docs/metrics/worklog.jsonl --delivery docs/metrics/delivery.jsonl --repo . --summary
+python <plugin-root>/skills/gitlab-issues/scripts/kanban_kpi.py --project shuharispec/shuharispec --output reports/shuharispec-kpi.html --worklog docs/metrics/worklog.jsonl --delivery docs/metrics/delivery.jsonl --repo . --summary
 
 # Import Antigravity or Gemini CLI tokens/cost + active hours into worklog.jsonl
-python .agents/skills/gitlab-issues/scripts/worklog.py import-transcript --transcript <path/to/transcript.jsonl> --file docs/metrics/worklog.jsonl --issue <iid>
-python .agents/skills/gitlab-issues/scripts/worklog.py import-gemini-cli --path <path/to/chat.json> --file docs/metrics/worklog.jsonl --issue <iid>
+python <plugin-root>/skills/gitlab-issues/scripts/worklog.py import-transcript --transcript <path/to/transcript.jsonl> --file docs/metrics/worklog.jsonl --issue <iid>
+python <plugin-root>/skills/gitlab-issues/scripts/worklog.py import-gemini-cli --path <path/to/chat.json> --file docs/metrics/worklog.jsonl --issue <iid>
 
 # Auto-detect and record screens, tables, and business rules during /dev finish
-python .agents/skills/gitlab-issues/scripts/delivery_metrics.py detect-git --repo . --base main --head HEAD
-python .agents/skills/gitlab-issues/scripts/delivery_metrics.py record --file docs/metrics/delivery.jsonl --issue <iid> --screens-created 1 --tables-modified 1 --rules-added 3
+python <plugin-root>/skills/gitlab-issues/scripts/delivery_metrics.py detect-git --repo . --base main --head HEAD
+python <plugin-root>/skills/gitlab-issues/scripts/delivery_metrics.py record --file docs/metrics/delivery.jsonl --issue <iid> --screens-created 1 --tables-modified 1 --rules-added 3
 
 # Offline preview with synthetic v3 dataset
-python .agents/skills/gitlab-issues/scripts/kanban_kpi.py --mock --summary --output reports/kanban-kpi.html
+python <plugin-root>/skills/gitlab-issues/scripts/kanban_kpi.py --mock --summary --output reports/kanban-kpi.html
 ```
 
 ### 3. Bootstrap a Target Repository (Mirror CI, Hooks & Templates)
 Idempotently mirrors `scripts/ci/sync_kanban.py`, `.githooks/commit-msg`, `.gitlab/issue_templates/*`, `.gitlab/kanban-sync.yml` (`stage: .pre`), and injects `include: local: '/.gitlab/kanban-sync.yml'` into `<target_repo>/.gitlab-ci.yml` without clobbering existing CI stages or jobs:
 ```bash
 # Preview changes (no writes)
-python .agents/skills/gitlab-issues/scripts/bootstrap_repo.py <path-to-target-repo> --dry-run
+python <plugin-root>/skills/gitlab-issues/scripts/bootstrap_repo.py <path-to-target-repo> --dry-run
 
 # Sync files only
-python .agents/skills/gitlab-issues/scripts/bootstrap_repo.py <path-to-target-repo>
+python <plugin-root>/skills/gitlab-issues/scripts/bootstrap_repo.py <path-to-target-repo>
 
 # Full setup (files + activate git hooks + bootstrap 17-stage board + set KANBAN_BOT_TOKEN)
-python .agents/skills/gitlab-issues/scripts/bootstrap_repo.py <path-to-target-repo> --activate-hooks --setup-board --sync-token
+python <plugin-root>/skills/gitlab-issues/scripts/bootstrap_repo.py <path-to-target-repo> --activate-hooks --setup-board --sync-token
 ```
 
 ## Integration with Project Planner & Refinement
@@ -134,4 +134,4 @@ When acting as `project-planner` or running `/refin`:
 1. Always pull the latest issues using `glab issue list --output json` before creating or updating local plans.
 2. Use `.gitlab/issue_templates/Feature.md` (Connextra + BDD Gherkin) for **functional/business stories** and `.gitlab/issue_templates/Chore.md` for **technical stories**.
 3. Ensure every planned story exists on the board (`RefinBacklog` -> `Refin` -> `DevBacklog`) with `type:*` and `prio:*` labels.
-4. Follow `.agents/rules/kanban-workflow.md` (agnostic standards) and `.agents/rules/gitlab-kanban.md` (GitLab project binding) for all stage transitions and role handoffs.
+4. Follow `<plugin-root>/rules/kanban-workflow.md` (agnostic standards) and `<plugin-root>/rules/gitlab-kanban.md` (GitLab project binding) for all stage transitions and role handoffs.

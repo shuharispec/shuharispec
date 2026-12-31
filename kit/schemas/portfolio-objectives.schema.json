@@ -31,7 +31,33 @@
           "id": { "type": "string", "minLength": 1 },
           "title": { "type": "string", "minLength": 1 },
           "weight": { "type": "number", "minimum": 0 },
+          "status": { "type": "string", "enum": ["active", "paused"], "default": "active" },
           "targetDate": { "type": "string" },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["title", "targetDate"],
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string", "minLength": 1 },
+                "targetDate": { "type": "string" },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["satellite", "issueId"],
+                    "properties": {
+                      "satellite": { "type": "string", "minLength": 1 },
+                      "issueId": { "type": ["integer", "string"] }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            }
+          },
           "items": {
             "type": "array",
             "items": {

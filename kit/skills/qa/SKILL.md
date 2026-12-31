@@ -16,7 +16,7 @@ $ARGUMENTS
 
 Drives the **QA** stage (`QABacklog` -> `QA` -> `Done`, or `Closed` for pre-release QA bugs) in the shared **`Dev`** environment (`origin/dev` under the `app` profile, or MR/branch under `toolkit`), keeping validation evidence, bug linkage, and Kanban state synchronized.
 
-**Governance:** Follows `.agents/rules/kanban-workflow.md` and `.agents/rules/gitlab-kanban.md`.
+**Governance:** Follows `<plugin-root>/rules/kanban-workflow.md` and `<plugin-root>/rules/gitlab-kanban.md`.
 **Autonomy (Hybrid):** `start` and `check` execute automatically in chat; `finish` and `reject` present the validation summary + exact remote GitLab actions and wait for **1 explicit confirmation**.
 
 ---
@@ -66,7 +66,7 @@ Present the validation summary and exact remote actions, wait for **1 explicit O
 
 - **Case A — Feature / Chore / Normal Production Bug:**
   - Move `QA` -> `Done` (`glab issue update <id> --unlabel "QA" --label "Done"`).
-  - Post concise **`[QA]`** handoff note (verified in `Dev`, test evidence summary, note that `feature/<id>-*` remains alive for selective promotion via `/release staging <id>`). If `.agents/team-map.json` exists, run `python .agents/scripts/generate_team_map.py --handoff "QA -> Done" --issue <id>` to include public GitLab `@mentions` and show optional external channel drafts at the `1 OK Gate` (no unapproved dispatch; no PII in GitLab notes).
+  - Post concise **`[QA]`** handoff note (verified in `Dev`, test evidence summary, note that `feature/<id>-*` remains alive for selective promotion via `/release staging <id>`). If `.agents/team-map.json` exists, run `python <plugin-root>/scripts/generate_team_map.py --handoff "QA -> Done" --issue <id>` to include public GitLab `@mentions` and show optional external channel drafts at the `1 OK Gate` (no unapproved dispatch; no PII in GitLab notes).
 - **Case B — Pre-Release QA Bug (`#50` blocking parent feature `#42`):**
   - Close `#<id>` directly (`glab issue update <id> --unlabel "QA"` + `glab issue close <id>`) with note: `[QA] Retest passed in Dev — absorbed by #<parent> (pre-release defect, excluded from release notes).`
   - Remove `Blocked` label from parent `#<parent>` (`glab issue update <parent> --unlabel "Blocked"`).

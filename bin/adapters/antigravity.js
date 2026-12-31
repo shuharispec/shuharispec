@@ -3,7 +3,7 @@ import path from "node:path";
 
 import {
   copySelected,
-  installGitlabRepoTemplates,
+  installPluginRuntime,
   pruneUnselectedEntries,
   selectOptionalSkillNames,
   selectSkillNames,
@@ -71,12 +71,7 @@ export function createGeminiFamilyAdapter({ id, displayName }) {
           })
         : { copied: 0 };
 
-      const coreRule = path.join(kitDir, "rules", "kanban-workflow.md");
-      if (fs.existsSync(coreRule)) {
-        fs.mkdirSync(path.join(targetDir, "rules"), { recursive: true });
-        fs.copyFileSync(coreRule, path.join(targetDir, "rules", "kanban-workflow.md"));
-      }
-      installGitlabRepoTemplates(rootDir, targetDir);
+      installPluginRuntime(kitDir, rootDir, targetDir);
 
       const legacyPath = legacyDir(envPaths);
       const legacyDetected = fs.existsSync(legacyPath) ? legacyPath : null;

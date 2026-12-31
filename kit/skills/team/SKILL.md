@@ -8,7 +8,7 @@ allowed-tools: read_file, write_file, edit_file, run_command, ask_question
 
 # /team - Team, Roles & Communication Plan Map
 
-Manages the self-contained project team and communication plan map powered by `.agents/scripts/generate_team_map.py`.
+Manages the self-contained project team and communication plan map powered by `<plugin-root>/scripts/generate_team_map.py`.
 
 ## Files & Privacy Model
 - **Public / Structural (Git-tracked):** `.agents/team-map.json` — stores canonical `user.id`, display `name`, `kind` (`internal` | `external`), `roles[]` (multi-role supported), public `@handles`, `channels[]`, and `communicationPlan[]` (Kanban handoffs, ceremonies, alerts, cadence/SLA).
@@ -29,20 +29,20 @@ Manages the self-contained project team and communication plan map powered by `.
 
 ```bash
 # Initialize .agents/team-map.json and ensure .gitignore protects .agents/team-contacts.local.json
-python .agents/scripts/generate_team_map.py --init --with-local-template
+python <plugin-root>/scripts/generate_team_map.py --init --with-local-template
 
 # Validate schema, channel references, .gitignore coverage, and PII guardrails
-python .agents/scripts/generate_team_map.py --validate
+python <plugin-root>/scripts/generate_team_map.py --validate
 
 # Import a user from another ShuhariSpec repository preserving canonical id & public handles
-python .agents/scripts/generate_team_map.py --import-user ../other-repo --id <user-id> --roles PO,TechLead
+python <plugin-root>/scripts/generate_team_map.py --import-user ../other-repo --id <user-id> --roles PO,TechLead
 
 # Generate Markdown + interactive HTML guides
-python .agents/scripts/generate_team_map.py --render
+python <plugin-root>/scripts/generate_team_map.py --render
 
 # Query resolved team/channels/plan (includes local contacts in memory)
-python .agents/scripts/generate_team_map.py --show --role QA
+python <plugin-root>/scripts/generate_team_map.py --show --role QA
 
 # Resolve GitLab @mentions and 1 OK Gate external notification drafts for a handoff trigger
-python .agents/scripts/generate_team_map.py --handoff "Development -> QABacklog" --issue 24 --url <mr-url>
+python <plugin-root>/scripts/generate_team_map.py --handoff "Development -> QABacklog" --issue 24 --url <mr-url>
 ```

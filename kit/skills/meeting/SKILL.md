@@ -8,7 +8,7 @@ allowed-tools: read_file, write_file, edit_file, run_command
 
 # /meeting — Meeting Record & Decision Source of Truth Engine
 
-> **Core Governance:** Complements `.agents/rules/kanban-workflow.md` and `/refin`.
+> **Core Governance:** Complements `<plugin-root>/rules/kanban-workflow.md` and `/refin`.
 > **Language Policy:** Skill instructions and canonical templates remain in **English**. Generated meeting records in a target project follow that project's configured `workingLanguage` (e.g., `pt-BR` or `en` in `.agents/project-config.json` or `.agents/memory/project-conventions.md`).
 
 ---
@@ -40,7 +40,7 @@ ShuhariSpec separates project truth into three non-overlapping layers:
 4. **Clean, Professional Sanitization:**
    - Filter out small talk, jokes, off-topic chatter, profanity, and microphone/screen-share troubleshooting while faithfully preserving every business decision, rationale, discarded alternative, risk, and action item.
 5. **Deterministic Full-Transcript Reading:**
-   - For `.vtt` files, run `.agents/skills/meeting/.scripts/parse_vtt.py <vtt-path>` first to collapse fragmented cues by speaker with `[HH:MM:SS]` anchors and unescape HTML entities so the full meeting is read accurately without truncation.
+   - For `.vtt` files, run `<plugin-root>/skills/meeting/.scripts/parse_vtt.py <vtt-path>` first to collapse fragmented cues by speaker with `[HH:MM:SS]` anchors and unescape HTML entities so the full meeting is read accurately without truncation.
 
 ---
 
@@ -57,7 +57,7 @@ ShuhariSpec separates project truth into three non-overlapping layers:
    - Read `.agents/team-map.json` (if present) to map participant names/roles accurately.
    - Read `docs/meetings/README.md` (if present) to continue numbering or resolve previously open action items / parking lot items.
 3. **Parse Full Transcript:**
-   - If input is `.vtt`, run `python <shuharispec-root>/.agents/skills/meeting/.scripts/parse_vtt.py "<vtt-path>" --out "<scratch-or-private-clean-txt>"` and read the full collapsed dialogue in sequential chunks.
+   - If input is `.vtt`, run `python <plugin-root>/skills/meeting/.scripts/parse_vtt.py "<vtt-path>" --out "<scratch-or-private-clean-txt>"` and read the full collapsed dialogue in sequential chunks.
 4. **Generate Reviewable Draft (`docs/meetings/YYYY-MM-DD-<slug>.md`):**
    - Follow [resources/meeting-record.md](./resources/meeting-record.md) (localized to the project's `workingLanguage`).
    - Set `status: draft` in front-matter and reference `raw_transcript: .private/transcripts/<file>` (local-only reference).

@@ -170,7 +170,7 @@
         "resourceLimits": {
           "type": "object",
           "properties": {
-            "defaultWipLimit": { "type": "integer", "minimum": 1, "default": 2 },
+            "defaultWipLimit": { "type": "integer", "minimum": 1, "default": 1 },
             "perUser": {
               "type": "object",
               "additionalProperties": {
@@ -191,11 +191,12 @@
             "mode": {
               "type": "string",
               "enum": ["serial", "per-assignee"],
-              "default": "serial"
+              "default": "per-assignee"
             },
             "workdaysOnly": { "type": "boolean", "default": true },
             "defaultDays": { "type": "integer", "minimum": 1, "default": 3 },
             "bugSlotDays": { "type": "integer", "minimum": 1, "default": 1 },
+            "atRiskSlackDays": { "type": "integer", "minimum": 0, "default": 2 },
             "startDate": { "type": ["string", "null"] }
           },
           "additionalProperties": true

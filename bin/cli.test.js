@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -497,6 +498,70 @@ test("Optional skills (discord, email, teams, whatsapp) are NOT installed by def
   }
 
   fs.rmSync(tmpHome, { recursive: true, force: true });
+});
+
+test("Published Antigravity and Claude Code plugins execute doctor and init cleanly without repo clone", async () => {
+  const tmpRoot = makeTempDir("mk-plugin-exec-");
+  const envPaths = resolveEnvPaths({ shuharispecHome: path.join(tmpRoot, "home") });
+  const rootDir = path.resolve(".");
+  const kitDir = path.join(rootDir, "kit");
+
+  await runUse("local", {
+    kitDir,
+    rootDir,
+    defaultSkills: ["setup", "refin", "dev"],
+    tool: "antigravity,claude",
+    envPaths,
+    silent: true,
+  });
+
+  // Re-run to verify Claude pruneUnselectedEntries preserves runtime directories
+  await runUse("local", {
+    kitDir,
+    rootDir,
+    defaultSkills: ["setup", "refin", "dev"],
+    tool: "claude",
+    envPaths,
+    silent: true,
+  });
+
+  const pluginRoots = [
+    path.join(envPaths.geminiHome, "config", "plugins", "shuharispec"),
+    path.join(envPaths.claudeHome, "skills", "shuharispec"),
+  ];
+
+  for (const [idx, pluginRoot] of pluginRoots.entries()) {
+    const cliPath = path.join(pluginRoot, "bin", "cli.js");
+    assert.ok(fs.existsSync(cliPath), `Missing cli.js in ${pluginRoot}`);
+    assert.equal(fs.existsSync(path.join(pluginRoot, "bin", "cli.test.js")), false);
+    assert.ok(fs.existsSync(path.join(pluginRoot, "bin", "package.json")));
+    assert.ok(fs.existsSync(path.join(pluginRoot, "templates", "memory", "MEMORY.md")));
+    assert.ok(fs.existsSync(path.join(pluginRoot, "schemas", "project-config.schema.json")));
+    assert.ok(fs.existsSync(path.join(pluginRoot, "scripts", "generate_team_map.py")));
+    assert.ok(fs.existsSync(path.join(pluginRoot, "rules", "kanban-workflow.md")));
+    assert.ok(fs.existsSync(path.join(pluginRoot, "rules", "gitlab-kanban.md")));
+
+    const targetRepo = path.join(tmpRoot, `target-${idx}`);
+    fs.mkdirSync(targetRepo, { recursive: true });
+
+    const doctorRaw = execFileSync("node", [cliPath, "doctor", "--target", targetRepo, "--json"], {
+      cwd: targetRepo,
+      encoding: "utf8",
+    });
+    const doctorReport = JSON.parse(doctorRaw);
+    assert.equal(doctorReport.projectType, "new");
+    assert.ok(Array.isArray(doctorReport.gaps));
+
+    execFileSync("node", [cliPath, "init", "--target", targetRepo], {
+      cwd: targetRepo,
+      encoding: "utf8",
+    });
+    assert.ok(fs.existsSync(path.join(targetRepo, ".agents", "memory", "MEMORY.md")));
+    assert.ok(fs.existsSync(path.join(targetRepo, "docs", "features", "README.md")));
+    assert.ok(fs.existsSync(path.join(targetRepo, "docs", "metrics", "worklog.jsonl")));
+  }
+
+  fs.rmSync(tmpRoot, { recursive: true, force: true });
 });
 
 test("Global Antigravity and Claude Code plugins package GitLab repo templates", async () => {

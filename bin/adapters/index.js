@@ -101,6 +101,60 @@ export function installGitlabRepoTemplates(rootDir, targetDir) {
 }
 
 /**
+ * Copies the self-contained CLI runtime (bin/, templates/, schemas/, shared scripts/, rules/)
+ * and GitLab repo templates into a global plugin directory so /setup and skill scripts work
+ * without a local repo clone.
+ */
+export function installPluginRuntime(kitDir, rootDir, targetDir) {
+  const srcBinDir = path.join(rootDir, "bin");
+  const dstBinDir = path.join(targetDir, "bin");
+  if (fs.existsSync(srcBinDir)) {
+    fs.mkdirSync(dstBinDir, { recursive: true });
+    fs.cpSync(srcBinDir, dstBinDir, {
+      recursive: true,
+      force: true,
+      filter: (src) => !src.endsWith(".test.js"),
+    });
+    fs.writeFileSync(
+      path.join(dstBinDir, "package.json"),
+      `${JSON.stringify({ type: "module" }, null, 2)}\n`,
+      "utf8",
+    );
+  }
+
+  for (const dirName of ["templates", "schemas"]) {
+    const srcDir = path.join(kitDir, dirName);
+    if (fs.existsSync(srcDir)) {
+      fs.cpSync(srcDir, path.join(targetDir, dirName), {
+        recursive: true,
+        force: true,
+      });
+    }
+  }
+
+  const teamMapScript = path.join(kitDir, "scripts", "generate_team_map.py");
+  if (fs.existsSync(teamMapScript)) {
+    const dstScriptsDir = path.join(targetDir, "scripts");
+    fs.mkdirSync(dstScriptsDir, { recursive: true });
+    fs.copyFileSync(teamMapScript, path.join(dstScriptsDir, "generate_team_map.py"));
+  }
+
+  const rulesDir = path.join(kitDir, "rules");
+  if (fs.existsSync(rulesDir)) {
+    const dstRulesDir = path.join(targetDir, "rules");
+    fs.mkdirSync(dstRulesDir, { recursive: true });
+    for (const ruleName of ["kanban-workflow.md", "gitlab-kanban.md"]) {
+      const srcRule = path.join(rulesDir, ruleName);
+      if (fs.existsSync(srcRule)) {
+        fs.copyFileSync(srcRule, path.join(dstRulesDir, ruleName));
+      }
+    }
+  }
+
+  installGitlabRepoTemplates(rootDir, targetDir);
+}
+
+/**
  * Resolves skill names to install, applying optional #34-compatible filterSkills hook.
  */
 export function selectSkillNames(kitDir, defaultSkills, opts = {}) {

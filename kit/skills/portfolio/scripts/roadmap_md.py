@@ -37,11 +37,35 @@ def render_roadmap_md(
         f"- **Items:** `{len(items)}` total (`{len(warnings)}` unscheduled)",
         f"- **Resource Conflicts:** `{len(conflicts)}`",
         "",
-        "## Items & Queue Schedule",
-        "",
-        "| Queue | Key | Objective | Stage | Effort | Window | Guardrail | CP | Drift |",
-        "| :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
     ]
+    obj_summaries = cpm_result.get("objectivesSummary") or []
+    if obj_summaries:
+        lines.extend(
+            [
+                "## Executive Summary by Business Objective",
+                "",
+                "| Objective | Weight | Health | Progress | Remaining SP | Projected End | Milestones |",
+                "| :--- | :---: | :--- | :---: | :---: | :---: | :--- |",
+            ]
+        )
+        for o in obj_summaries:
+            ms_str = ", ".join(
+                f"{m['title']} ({m['targetDate']}: `{m['status']}` {m['varianceDays']:+d}d)"
+                for m in (o.get("milestones") or [])
+            ) or "—"
+            lines.append(
+                f"| `{o['id']}` {o['title']} | {int(o['weight'])} | `{o['health']}` | {o['doneItems']}/{o['totalItems']} | {o['remainingSp']} | {o.get('projectedEndDate') or '—'} | {ms_str} |"
+            )
+        lines.append("")
+
+    lines.extend(
+        [
+            "## Items & Queue Schedule",
+            "",
+            "| Queue | Key | Objective | Stage | Effort | Window | Guardrail | CP | Drift |",
+            "| :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
+        ]
+    )
 
     ranked_map = {r["key"]: r["rankScore"] for r in (prioritization or {}).get("ranked", [])}
     ordered_items = sorted(
@@ -62,6 +86,10 @@ def render_roadmap_md(
             effort = "0 SP (`bug`)"
         elif eff_src == "default_est":
             effort = f"`~est` ({it.get('durationDays', 3)}d)"
+        elif eff_src == "post_dev":
+            effort = f"`0d` ({it.get('stage') or 'post-Dev'})"
+        elif eff_src == "paused":
+            effort = "`paused`"
         elif eff_sp is not None:
             effort = f"{eff_sp} SP (`{eff_src}`)"
         else:

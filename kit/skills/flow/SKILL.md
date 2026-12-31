@@ -16,7 +16,7 @@ $ARGUMENTS
 
 Gives Scrum Masters, Delivery Leads, POs, and Tech Leads instant visibility into the 17-stage Kanban board, WIP bottlenecks, `Blocked` items, and on-demand Flow Metrics (`/kpi`).
 
-**Governance:** Follows `.agents/rules/kanban-workflow.md` and `.agents/rules/gitlab-kanban.md`.
+**Governance:** Follows `<plugin-root>/rules/kanban-workflow.md` and `<plugin-root>/rules/gitlab-kanban.md`.
 **Autonomy (Hybrid):** `board` and `kpi` are read-only and run automatically; `block` and `unblock` present the exact label + note update and wait for **1 explicit confirmation**.
 
 ---
@@ -50,7 +50,7 @@ Gives Scrum Masters, Delivery Leads, POs, and Tech Leads instant visibility into
 
 ## 2. `/flow block <issue-id> <reason>` & `/flow unblock <issue-id> [note]` *(1 Confirmation Gate)*
 
-- **`block`:** Prepare `glab issue update <id> --label "Blocked"` + `glab issue note <id> -m "[SM] Blocked: <reason>"`. If `.agents/team-map.json` exists, run `python .agents/scripts/generate_team_map.py --handoff "Blocked" --issue <id>` to populate public `@mentions` and display optional external alert drafts at the `1 OK Gate` (never dispatch external skills without explicit approval; never paste `.team-contacts.local.json` into GitLab notes).
+- **`block`:** Prepare `glab issue update <id> --label "Blocked"` + `glab issue note <id> -m "[SM] Blocked: <reason>"`. If `.agents/team-map.json` exists, run `python <plugin-root>/scripts/generate_team_map.py --handoff "Blocked" --issue <id>` to populate public `@mentions` and display optional external alert drafts at the `1 OK Gate` (never dispatch external skills without explicit approval; never paste `.team-contacts.local.json` into GitLab notes).
 - **`unblock`:** Prepare `glab issue update <id> --unlabel "Blocked"` + `glab issue note <id> -m "[SM] Unblocked: <note>"`.
 - Show exact commands, wait for **1 explicit OK**, then execute.
 
@@ -61,9 +61,9 @@ Gives Scrum Masters, Delivery Leads, POs, and Tech Leads instant visibility into
 Whenever the user asks *"Where is issue #X?"*, *"Is #X already in Dev / Staging / Prod?"*, or runs `/flow trace <id>`:
 1. Never guess by reading files manually — execute the deterministic Git ancestry tracer:
    ```bash
-   python kit/skills/flow/scripts/trace_issue.py <issue-id> --repo <path>
+   python <skill-root>/scripts/trace_issue.py <issue-id> --repo <path>
    ```
-   *(Or from an installed plugin: `python ~/.gemini/config/plugins/shuharispec/skills/flow/scripts/trace_issue.py <issue-id> --repo .`)*
+   *(Or from an installed plugin: `python <plugin-root>/skills/flow/scripts/trace_issue.py <issue-id> --repo .`)*
 2. Present the exact environment matrix (`Local`, `Dev`, `Staging`, `PreProd`, `Prod`), matching branches, and commits directly from the script output.
 
 ---
@@ -78,9 +78,9 @@ Delegates directly to **`/kpi`** to refresh the standalone HTML KPI dashboard(s)
 
 When a stage command (`/proto start|build`, `/dev start`, `/qa start`, `/release ...`) is invoked on an issue at an earlier stage, run the deterministic gatekeeper:
 ```bash
-python kit/skills/flow/scripts/stage_chain.py --repo . --issue <id> --target-cmd "<cmd>" --json
+python <skill-root>/scripts/stage_chain.py --repo . --issue <id> --target-cmd "<cmd>" --json
 ```
-*(Or from an installed plugin: `python ~/.gemini/config/plugins/shuharispec/skills/flow/scripts/stage_chain.py ...`)*
+*(Or from an installed plugin: `python <plugin-root>/skills/flow/scripts/stage_chain.py ...`)*
 
 - **Authorized (`allowed: true`):** Execute non-skippable intermediate guards (`/estimates`, `/dev check` + `/refin sync`, `/qa check`), bundle remote Git/GitLab writes + KPI anchor stamps + `[Flow/Chain]` note into **one consolidated `1 OK Gate`**.
 - **Blocked (`allowed: false`):** Stop with zero remote mutations and show `missingRoles` + public `responsibleContacts` (or `pauseStage` if deliverables are missing, or `/team init` if `.agents/team-map.json` is absent).

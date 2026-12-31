@@ -10,7 +10,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 
 > **Architecture:** **MCP-First** via the official Miro Remote MCP Server (`https://mcp.miro.com/`, Streamable HTTP + OAuth 2.1). No Python REST API client or static `.env` token is required in the MVP.
 > **Supported Platforms:** **Google Antigravity** and **Gemini CLI** only (per `.agents/memory/project-conventions.md`).
-> **Governance:** Follows `.agents/rules/kanban-workflow.md`, `.agents/rules/gitlab-kanban.md`, and `.agents/skills/refin/SKILL.md`.
+> **Governance:** Follows `<plugin-root>/rules/kanban-workflow.md`, `<plugin-root>/rules/gitlab-kanban.md`, and `<plugin-root>/skills/refin/SKILL.md`.
 
 ---
 
