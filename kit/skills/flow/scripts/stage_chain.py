@@ -359,6 +359,56 @@ def detect_has_branch_commits(repo_root: Path, issue_id: int | None) -> bool:
         return False
 
 
+def detect_merged_into_staging(repo_root: Path, issue_id: int | None) -> bool | None:
+    """Return True if a delivery commit for issue_id is in main/origin/main, False if not, None if not a Git repo."""
+    if not issue_id or not (repo_root / ".git").exists():
+        return None
+    staging_ref = None
+    for candidate in ("origin/main", "main"):
+        try:
+            chk = subprocess.run(
+                ["git", "rev-parse", "--verify", "--quiet", candidate],
+                cwd=repo_root,
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            if chk.returncode == 0:
+                staging_ref = candidate
+                break
+        except (OSError, subprocess.SubprocessError):
+            return None
+    if not staging_ref:
+        return None
+
+    issue_re = re.compile(
+        rf"(?:#{issue_id}\b|(?:feature|fix|chore|hotfix)/{issue_id}(?:-|\b))",
+        re.IGNORECASE,
+    )
+    release_meta_re = re.compile(r"^(?:chore\(release\)\s*:|release\s+v\d+\.\d+\.\d+)", re.IGNORECASE)
+    try:
+        proc = subprocess.run(
+            ["git", "log", staging_ref, "--format=%s"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+        )
+        if proc.returncode != 0:
+            return None
+        for subject in proc.stdout.splitlines():
+            s = subject.strip()
+            if release_meta_re.match(s):
+                continue
+            if issue_re.search(s):
+                return True
+        return False
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def _parse_bool_flag(value: str | None) -> bool | None:
     if value is None:
         return None
@@ -410,6 +460,7 @@ def evaluate_chain(
     qa_approved: bool | None = None,
     staging_validated: bool | None = None,
     preprod_validated: bool | None = None,
+    merged_into_main: bool | None = None,
     glab_handle: str | None = None,
     git_user_name: str | None = None,
 ) -> dict[str, Any]:
@@ -627,6 +678,19 @@ def evaluate_chain(
         pause_stage = pause_stage or "PreProdValidation"
         blockers.append("PreProd homologation has not passed (`preprod_validated=false`).")
 
+    if tgt_idx > STAGE_INDEX["StagingBacklog"]:
+        is_merged = (
+            merged_into_main
+            if merged_into_main is not None
+            else detect_merged_into_staging(repo_root, issue_id)
+        )
+        if is_merged is False:
+            pause_stage = pause_stage or "StagingBacklog"
+            blockers.append(
+                f"No merged delivery commit for #{issue_id or '<id>'} found in staging (`main`/`origin/main`, "
+                "excluding `chore(release):` commits). Verify MR reached `state == 'merged'` before releasing."
+            )
+
     # Required non-skippable guardrails & ordered chain plan
     required_guards: list[str] = []
     chain_plan: list[dict[str, str]] = []
@@ -704,7 +768,9 @@ def evaluate_chain(
                 }
             )
     if tgt_idx >= STAGE_INDEX["PreProdBacklog"]:
-        required_guards.append("/release rc (tag vX.Y.Z-rc.N on main)")
+        required_guards.append(
+            "Release Ancestry & Open-MR Gate (`trace_issue.py --verify-merged origin/main` + zero open MRs) + `/release rc` (tag vX.Y.Z-rc.N on main)"
+        )
     if target_stage == "Closed":
         required_guards.append("5-Phase Deployment Safety Check + Release Notes + tag vX.Y.Z on main")
 
@@ -790,6 +856,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--qa-approved", help="true|false override for QA approval")
     parser.add_argument("--staging-validated", help="true|false override for Staging homologation")
     parser.add_argument("--preprod-validated", help="true|false override for PreProd homologation")
+    parser.add_argument("--merged-into-main", help="true|false override verifying delivery commits are merged in main")
     parser.add_argument("--json", action="store_true", help="Output JSON (default: formatted JSON)")
     args = parser.parse_args(argv)
 
@@ -809,6 +876,7 @@ def main(argv: list[str] | None = None) -> int:
             qa_approved=_parse_bool_flag(args.qa_approved),
             staging_validated=_parse_bool_flag(args.staging_validated),
             preprod_validated=_parse_bool_flag(args.preprod_validated),
+            merged_into_main=_parse_bool_flag(args.merged_into_main),
         )
     except ValueError as exc:
         print(json.dumps({"allowed": False, "reason": "invalid_input", "blockers": [str(exc)]}, indent=2))

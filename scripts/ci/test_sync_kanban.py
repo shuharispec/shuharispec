@@ -158,6 +158,23 @@ class TestSyncKanban(unittest.TestCase):
         next_lbls = sync_kanban.compute_next_labels(["RefinBacklog", "type:docs", "prio:high"], "Refin")
         self.assertEqual(next_lbls, ["type:docs", "prio:high", "Refin"])
 
+    def test_promote_stage_blocks_issues_with_open_merge_requests(self) -> None:
+        issues = [
+            {"iid": 2, "labels": ["PreProdValidated", "type:bug"]},
+            {"iid": 3, "labels": ["PreProdValidated", "type:bug"]},
+            {"iid": 14, "labels": ["PreProdValidated", "type:feature"]},
+        ]
+        open_mrs_by_iid = {
+            2: [{"iid": 8, "state": "merged"}],
+            3: [{"iid": 9, "state": "opened"}],
+            14: [],
+        }
+        promotable, blocked = sync_kanban.filter_promotable_issues(issues, open_mrs_by_iid)
+        self.assertEqual([i["iid"] for i in promotable], [2, 14])
+        self.assertEqual(len(blocked), 1)
+        self.assertEqual(blocked[0][0]["iid"], 3)
+        self.assertEqual([m["iid"] for m in blocked[0][1]], [9])
+
 
 if __name__ == "__main__":
     unittest.main()
