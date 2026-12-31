@@ -44,6 +44,7 @@ Operate as a generic engine. Do NOT assume framework conventions, styling utilit
 1. **Locate and read `prototype-rules.md`** at the target project (or frontend) root. If missing, offer to bootstrap it from [resources/template_prototype_rules.md](./resources/template_prototype_rules.md) via `/proto init`.
 2. **Read `DESIGN.md`** (path declared in `prototype-rules.md`, default: `<repo-root>/DESIGN.md`). `DESIGN.md` is the single source of truth for visual tokens (colors, typography, spacing, radii, elevation, Do's/Don'ts). If absent, create it first via `@design-spec` before writing UI code.
 3. **Read `COMPONENTS.md`** (path declared in `prototype-rules.md`). Single source of truth for reusable UI primitives, exact props/inputs/outputs, variants, and accessibility contracts.
+4. **Cross-Reference `docs/architecture/04-frontend-and-design-system.md` (if present):** Read `accepted` frontend/Design System constraints and surface `open`/`partial` items as open questions without blocking prototyping.
 
 ---
 
@@ -99,12 +100,12 @@ The following modules are **opt-in** and activate only when their keys are confi
 
 ### 4.2 `/proto check` *(Automatic — Pre-Flight Checklist)*
 Verify all Pre-Flight criteria:
-1. `prototype-rules.md`, `DESIGN.md`, and `COMPONENTS.md` respected (token fidelity, Anti-Raw-HTML rule).
+1. `prototype-rules.md`, `DESIGN.md`, `COMPONENTS.md`, and `accepted` constraints in `docs/architecture/04-frontend-and-design-system.md` respected (token fidelity, Anti-Raw-HTML rule).
 2. Any new/updated UI primitive documented in `COMPONENTS.md` and rendered in the Living Showcase route.
 3. All 4 states (`filled`, `empty`, `loading`, `error`) toggle cleanly via `MockStateService` with isolated `*.mock.ts` datasets.
 4. If `#<id>` is an Epic-Level Prototype, confirm every planned child delivery slice is mapped in the `Screen/Slot -> Child Issue` table so no screen needs re-prototyping later.
 5. Typecheck, unit tests, and build pass with zero errors.
-6. `docs/features/` was **not** modified.
+6. `docs/features/` and `docs/architecture/01-*`..`11-*` were **not** modified.
 7. **Post-Prototype SP Check (`/estimates`):** If the validated prototype introduced an approved scope change, run `estimate_sp.py revise --issue <id> ... --reason "<scope delta>"` to record `sp_revised` (preserving `sp_baseline`) and update the `sp:*` label; otherwise keep `sp_baseline` unchanged.
 
 ### 4.3 `/proto finish <issue-id>` *(1 Single Confirmation Gate)*

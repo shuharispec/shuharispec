@@ -29,6 +29,7 @@ Every non-bug Story is scored by **counting manipulated artifacts, rules, risks,
 3. **Post-`Prototype` (`event: "revised"`, optional):** Allowed **only** for approved scope changes (`--reason` required), preserving `sp_baseline` and recording `sp_revised` + scope drift.
 4. **`Dev` / `QA` / `Release` / `Done`:** SP is **frozen**. Technical difficulty or AI retries never increase SP.
 5. **`type:bug` (`0 SP`):** Bugs carry **no `sp:*` label** (automatically treated as `0 SP`; rework cost adds to the numerator).
+6. **No `FT*` / `F*` Double-Counting:** Platform/foundation artifacts already scored in a Technical Feature (`FT<Slug>`, e.g., auth/IAM, multi-tenancy, CI/CD, Design System shell) count **`0`** in `D1` and `D3` for dependent Business Features (`F<Slug>`); score only the net-new business delta.
 
 ---
 

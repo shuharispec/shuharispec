@@ -55,7 +55,7 @@ Drives the **Release Pipeline** (`Done` -> `StagingBacklog` -> `StagingValidatio
 
 Guides Business/PO homologation in `Staging` or `PreProd`:
 - **Start validation:** Move `StagingBacklog` -> `StagingValidation` (or `PreProdBacklog` -> `PreProdValidation`) and present a concise business checklist from `/photo --env <staging|preprod>`.
-- **Verify Deployment & Run Environment-Bound Tests:** Confirm the target environment (`Staging` or `PreProd`) is deployed with the promoted `main` commit or `vX.Y.Z-rc.N` tag, then execute automated E2E and API smoke suites **against that exact environment's URL** (`PLAYWRIGHT_BASE_URL=<staging-url|preprod-url>`) before approving.
+- **Verify Deployment & Run Environment-Bound Tests:** Confirm the target environment (`Staging` or `PreProd`) is deployed with the promoted `main` commit or `vX.Y.Z-rc.N` tag, then execute automated E2E and API smoke suites **against that exact environment's URL** (`PLAYWRIGHT_BASE_URL=<staging-url|preprod-url>`) consulting `docs/architecture/06-quality-and-testing.md` and `08-environments-and-deploy.md` (falling back non-blockingly to `.agents/project-config.json` if `open` or missing) before approving.
 - **Approve (after 1 OK):** Move to `StagingValidated` (or `PreProdValidated`) with `[Release]` approval note.
 - **Reject (defect found in Staging/PreProd, after 1 OK):**
   - Keep `#<id>` in `StagingValidation` / `PreProdValidation` and add `Blocked`.
@@ -82,7 +82,7 @@ Guides Business/PO homologation in `Staging` or `PreProd`:
 ## 4. `/release prod <vX.Y.Z>` *(Production Release — 1 Confirmation Gate)*
 
 1. Verify all release issues are in `PreProdValidated` (none `Blocked`), confirm every issue passes the **Release Ancestry & Open-MR Gate** (`trace_issue.py <id> --repo . --verify-merged origin/main` + zero open MRs), and confirm repository version manifests on `main` already match `X.Y.Z` (halt immediately on mismatch).
-2. Run the **5-Phase Deployment Safety Check** (`deployment-procedures`): Prepare, Backup verified, Rollback plan ready (previous `vX.Y.Z` tag), Monitoring ready.
+2. Run the **5-Phase Deployment Safety Check** (`deployment-procedures`), cross-checking `docs/architecture/08-environments-and-deploy.md` and `10-observability-and-operations.md` (Prepare, Backup/RPO-RTO verified, Rollback plan ready using previous `vX.Y.Z` tag, Monitoring/alerts ready; emit a non-blocking informational warning and fall back to `.agents/project-config.json` defaults if those topics are `open` or missing).
 3. Generate concise **Release Notes** from `/photo --diff <prev-prod-tag>..main` (excluding pre-release QA bugs).
 4. Present exact `git tag -a <vX.Y.Z> -m "..."` + `git push origin <vX.Y.Z>` commands (and if `.agents/team-map.json` exists, run `python <plugin-root>/scripts/generate_team_map.py --handoff "Release Prod"` to include public `@mentions` and optional external release notification drafts) and **wait for Explicit Human OK** (never dispatch external skills without explicit approval; never paste `.team-contacts.local.json` into GitLab notes).
 5. After push (`deploy:prod` + `sync_kanban.py` -> `Closed`), **verify the tag CI pipeline finishes green** and prompt post-deploy verification (health checks, logs, key flows).

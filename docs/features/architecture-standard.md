@@ -2,7 +2,7 @@
 
 - **Domain:** `architecture-standard`
 - **Status:** Active
-- **Last Synced Story:** #26
+- **Last Synced Story:** #31
 
 ---
 
@@ -32,3 +32,9 @@ Provides a modular, stack- and cloud-agnostic **Living Platform Architecture** s
 - Upstream stages (`/meeting`, `/lean-inception`, `/refin`) may only create `ADR-NNN` with `status: proposed`; topic files `01–11` reflect observed/implemented state (`/setup` baseline or `/dev finish` on `feature/*`).
 - `/dev start` loads `accepted` constraints and `open` questions; `/dev check` flags architectural drift; `/dev finish` syncs `docs/architecture/` and ADRs on the delivery branch.
 - `/photo --scope <features|arch|all>` (or `--arch`) inspects and diffs `docs/architecture/` across environments (`--env`, `--diff`) without switching branches.
+- **Ecosystem Skill Integration (`#31`):**
+  - `/lean-inception` & `/miro`: align Zone 2 with `docs/architecture/` `01–11` topics and standardize Technical Features (`FT<Slug>` in *Wave 0 — Foundation Gate*) alongside Business Features (`F<Slug>`).
+  - `/meeting approve`: detects technical `DEC-*` decisions and proposes `docs/architecture/adr/ADR-NNN-<slug>.md` (`status: proposed`) + `adr/README.md` inside its `1 OK Gate` (never mutating `01–11` upstream).
+  - `/refin` & `/estimates`: load `docs/architecture/` + `adr/` during `/refin start`/`summary` and prevent `FT*`/`F*` double-counting in `D1`/`D3`.
+  - `/proto`: cross-references `04-frontend-and-design-system.md` with `DESIGN.md`, `COMPONENTS.md`, and `prototype-rules.md`.
+  - `/qa` & `/release`: consume `06-quality-and-testing.md`, `08-environments-and-deploy.md`, and `10-observability-and-operations.md` (with non-blocking fallback to `.agents/project-config.json` when `open` or absent).

@@ -36,7 +36,7 @@ Drives the **QA** stage (`QABacklog` -> `QA` -> `Done`, or `Closed` for pre-rele
 
 1. **Gather Ground Truth:**
    - Read Kanban issue `#<id>` (`glab issue view <id>`): Delta, Gherkin scenarios, Business Rules, Out of Scope, and `[Dev]` handoff note.
-   - Inspect the `Dev` Living Feature Photo via `/refin photo --env dev` (`origin/dev:docs/features/...`, or `origin/main` in `toolkit` profile) without switching branches.
+   - Inspect the `Dev` Living Feature Photo via `/refin photo --env dev` (`origin/dev:docs/features/...`, or `origin/main` in `toolkit` profile) and `docs/architecture/06-quality-and-testing.md` + `08-environments-and-deploy.md` (if `open` or absent, emit a non-blocking informational warning and use `.agents/project-config.json` defaults) without switching branches.
    - Check if `#<id>` is a **pre-release QA bug** blocking a parent feature.
 2. **Role-Gated Stage Chaining & Board Sync:**
    - If `#<id>` is in an earlier stage (`<= Development`), run `stage_chain.py --repo . --issue <id> --target-cmd "qa start" --json`. If denied or paused (`allowed: false`, e.g., missing `QA` role or no `feature/<id>-*` commits yet), halt with zero remote writes. If authorized, run `/dev check` (`/verify` + mock hygiene) and `/refin sync <id>` first (halting immediately if `/verify` fails), then bundle `/dev finish` (commit, push, MR -> `dev`/`main`) + KPI anchor stamps + `[Flow/Chain]` note + `QABacklog -> QA` into one consolidated `1 OK Gate`.
@@ -54,7 +54,7 @@ Drives the **QA** stage (`QABacklog` -> `QA` -> `Done`, or `Closed` for pre-rele
 
 1. **Verify `Dev` Deployment & Run Environment-Bound Tests:**
    - Confirm the **`Dev`** environment is running the latest `dev` commit (deploy/rebuild `Dev` first if stale, e.g., `env_up.py dev --build` or wait for `deploy:dev`).
-   - Execute automated E2E and API smoke suites **targeting the `Dev` environment URL** (e.g., `PLAYWRIGHT_BASE_URL=<dev-url> npx playwright test` + live `Dev` API health/endpoint checks) — never mark `QA` passed using only a local workspace dev server.
+   - Execute automated E2E and API smoke suites **targeting the `Dev`** environment URL (e.g., `PLAYWRIGHT_BASE_URL=<dev-url> npx playwright test` + live `Dev` API health/endpoint checks) aligned with `docs/architecture/06-quality-and-testing.md` and `08-environments-and-deploy.md` (falling back non-blockingly to `.agents/project-config.json` if `open` or missing) — never mark `QA` passed using only a local workspace dev server.
 2. Cross-check all test results and manual observations against every Gherkin scenario and Business Rule in the issue.
 3. Summarize pass/fail matrix in chat so QA can decide between `/qa finish <id>` or `/qa reject <id>`.
 

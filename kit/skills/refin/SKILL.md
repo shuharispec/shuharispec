@@ -38,8 +38,9 @@ The `/refin` skill operates as an interactive Requirements Analyst & PO assistan
    - Read `docs/glossary.md` (fallback `docs/glossario.md`) if present to keep domain terminology consistent.
    - If the input is a **raw `.vtt` / meeting transcript**, delegate persistence first to **`/meeting ingest`** (`<plugin-root>/skills/meeting/SKILL.md`) so the raw file is archived only in gitignored `.private/transcripts/` and a clean `status: draft` record is written to `docs/meetings/YYYY-MM-DD-<slug>.md`.
    - If the input is a `docs/meetings/*.md` file (or topic), also inspect `docs/meetings/README.md` for related `status: approved` decisions (`DEC-*`) so refinement honors prior governance/scope agreements.
-2. **Living Photo Discovery (`docs/features/` first):**
+2. **Living Photo Discovery (`docs/features/` & `docs/architecture/`):**
    - Scan `docs/features/`. For composite domain folders, read `_index.md` first and load only the affected `<capability>.md` files to keep context lean.
+   - Read `docs/architecture/architecture.md`, relevant `01–11` topic files, and `docs/architecture/adr/` (`accepted` = firm constraint; `open`/`partial` = surface under Open Questions without guessing or blocking).
    - Also inspect open Kanban items (to detect concurrent in-flight deltas on the same domain), transient `docs/specs/`, and architecture/UI docs (`DESIGN.md`, `telas.json`, Simplex) if present.
 3. **Impact & Cross-Reference Scan:** Search the codebase and living feature specs for affected modules, APIs, UI screens, and active business rules. Identify logical conflicts with current behavior, gaps in meeting decisions, and edge cases.
 4. **Structured Refinement Summary:** Output (and optionally link from the meeting record) a concise analysis following `resources/template_resumo_detalhado.md`:
@@ -138,7 +139,7 @@ The `/refin` skill operates as an interactive Requirements Analyst & PO assistan
 Drives the **Refinement** stage (`RefinBacklog` -> `Refin` -> `ProtBacklog` or `DevBacklog`) with hybrid autonomy: `start`, `plan`, `check`, `summary`, and `photo` run automatically in chat; `finish` and `story` present the summary + exact remote actions and wait for **1 explicit confirmation**.
 
 ### `/refin start <issue-id>` *(Automatic)*
-1. Read Kanban issue `#<id>` (`glab issue view <id>`), scan `docs/features/` (current photo), check `docs/glossary.md` + `docs/meetings/README.md` (`status: approved` decisions), and check open concurrent issues in the same domain.
+1. Read Kanban issue `#<id>` (`glab issue view <id>`), scan `docs/features/` (current photo) and `docs/architecture/` + `docs/architecture/adr/` (`accepted` constraints and `open`/`partial` items), check `docs/glossary.md` + `docs/meetings/README.md` (`status: approved` decisions), and check open concurrent issues in the same domain (preventing `FT*` / `F*` scope overlap).
 2. Cut branch `refin/<id>-<slug>` from clean `main` (if complex contracts/transient spec will be authored), move `RefinBacklog` -> `Refin` atomically, and automatically record/revise the preliminary `draft` estimate via `estimate_sp.py score --event draft` (without applying `sp:*` labels). Update the `draft` entry automatically whenever `/refin summary`, `/refin plan`, or `/refin check` refines scope before `/refin finish`.
 3. Output in chat: **Problem & Business Context**, **Current Living Photo (`docs/features/`) & Impacted Modules**, **Expected Delta (`Added / Modified / Removed`)**, and **Open Questions & Edge Cases** (pause for PO/Tech Lead answers).
 
@@ -146,7 +147,7 @@ Drives the **Refinement** stage (`RefinBacklog` -> `Refin` -> `ProtBacklog` or `
 1. **Format Check:** Functional stories follow Connextra + Target Living Feature Spec + Delta (`Added / Modified / Removed`) + happy-path & edge-case Gherkin + Business Rules + Out of Scope; Technical stories follow Objective + Impact + Scope + DoD.
 2. **INVEST & Deterministic Fibonacci Sizing (`/estimates`):** Independent, testable, and scored via `<plugin-root>/skills/estimates/scripts/estimate_sp.py score` (`D1–D4 >= 0` -> infinite Fibonacci `sp:1..sp:89+`; `type:bug` carries no `sp:*` label). Include the `D1..D4` calculation memory and anchor reference, locking `sp_baseline` (`--event baseline`) in `docs/metrics/estimates.jsonl` and applying the `sp:<N>` Kanban label during `/refin finish` (preserving any earlier `event: draft` entry for Cone of Uncertainty tracking).
 3. **UI-First & Epic-Level Prototype Check:** Confirm `needs-prototype: true` for UI changes (routes to `ProtBacklog`). For multi-capability domains sharing screens/modals, prefer **1 Epic-Level Prototype issue** (`Screen/Slot -> Child Issue` map) plus **Child Delivery issues** (`Parent Prototype: #<epic-id>`, `needs-prototype: false`).
-4. **Upstream Guardrail:** Confirm `git diff --name-only` contains **zero** edits under `docs/features/`.
+4. **Upstream Guardrail:** Confirm `git diff --name-only` contains **zero** edits under `docs/features/` and **zero** edits to `docs/architecture/01-*`..`11-*` (only `ADR-NNN` with `status: proposed` is permitted upstream).
 
 ### `/refin finish <issue-id>` *(1 Single Confirmation Gate)*
 1. Run `/refin check` if not already verified.
