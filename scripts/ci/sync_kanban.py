@@ -338,6 +338,45 @@ def compute_next_labels(current_labels: list[str], target_stage: str, close: boo
     return [lbl for lbl in current_labels if lbl not in STAGE_INDEX]
 
 
+def fetch_open_merge_requests(
+    api_base: str,
+    project_id: str,
+    token: str,
+    issue_iid: int,
+) -> list[dict[str, Any]]:
+    """Return any currently opened Merge Requests linked to `issue_iid`."""
+    try:
+        mrs = (
+            api_request(
+                api_base,
+                token,
+                f"projects/{project_id}/issues/{issue_iid}/related_merge_requests",
+            )
+            or []
+        )
+    except RuntimeError as exc:
+        print(f"  [warn] Could not check related MRs for #{issue_iid}: {exc}", file=sys.stderr)
+        return []
+    return [mr for mr in mrs if mr.get("state") == "opened"]
+
+
+def filter_promotable_issues(
+    issues: list[dict[str, Any]],
+    open_mrs_by_iid: dict[int, list[dict[str, Any]]],
+) -> tuple[list[dict[str, Any]], list[tuple[dict[str, Any], list[dict[str, Any]]]]]:
+    """Split candidate release issues into promotable vs blocked by open/unmerged MRs."""
+    promotable: list[dict[str, Any]] = []
+    blocked: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
+    for issue in issues:
+        iid = issue["iid"]
+        open_mrs = [mr for mr in open_mrs_by_iid.get(iid, []) if mr.get("state") == "opened"]
+        if open_mrs:
+            blocked.append((issue, open_mrs))
+        else:
+            promotable.append(issue)
+    return promotable, blocked
+
+
 def apply_transition(
     api_base: str,
     project_id: str,
@@ -420,7 +459,18 @@ def main() -> int:
                 )
                 or []
             )
-            for issue in issues:
+            open_mrs_by_iid = {
+                issue["iid"]: fetch_open_merge_requests(api_base, project_id, token, issue["iid"])
+                for issue in issues
+            }
+            promotable, blocked = filter_promotable_issues(issues, open_mrs_by_iid)
+            for issue, open_mrs in blocked:
+                mr_refs = ", ".join(f"!{mr.get('iid')}" for mr in open_mrs)
+                print(
+                    f"  [skip/guard] #{issue['iid']} still has open MR(s) ({mr_refs}) — "
+                    f"refusing to promote to '{action['target_stage']}' (close={bool(action.get('close', False))})."
+                )
+            for issue in promotable:
                 apply_transition(
                     api_base,
                     project_id,

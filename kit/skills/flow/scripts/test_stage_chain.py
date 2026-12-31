@@ -309,6 +309,71 @@ class StageChainTests(unittest.TestCase):
         self.assertEqual(payload["actor"]["id"], "downstream-user")
         self.assertTrue(payload["upstreamCollapsed"])
 
+    def test_release_chain_blocks_when_delivery_commit_not_merged_into_main(self) -> None:
+        self._setup_team(
+            [
+                {
+                    "id": "rel-owner",
+                    "name": "Release Owner",
+                    "kind": "internal",
+                    "roles": ["PO", "Business", "QA", "DevOps"],
+                    "handles": {"gitlab": "@relowner"},
+                }
+            ],
+            profile="toolkit",
+        )
+        subprocess.run(["git", "init", "-b", "main"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(["git", "config", "user.name", "Tester"], cwd=self.repo, check=True, capture_output=True)
+        (self.repo / "README.md").write_text("init\n", encoding="utf-8")
+        subprocess.run(["git", "add", "README.md"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "chore: init"], cwd=self.repo, check=True, capture_output=True)
+
+        # Create unmerged fix/3 branch
+        subprocess.run(["git", "checkout", "-b", "fix/3-demo"], cwd=self.repo, check=True, capture_output=True)
+        (self.repo / "fix.txt").write_text("fix\n", encoding="utf-8")
+        subprocess.run(["git", "add", "fix.txt"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "fix(#3): unmerged change"], cwd=self.repo, check=True, capture_output=True)
+
+        # Return to main with only a release bump referencing #3
+        subprocess.run(["git", "checkout", "main"], cwd=self.repo, check=True, capture_output=True)
+        (self.repo / "VERSION").write_text("1.2.0\n", encoding="utf-8")
+        subprocess.run(["git", "add", "VERSION"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(
+            ["git", "commit", "-m", "chore(release): bump version to 1.2.0 (Refs #3)"],
+            cwd=self.repo,
+            check=True,
+            capture_output=True,
+        )
+
+        blocked = sc.evaluate_chain(
+            self.repo,
+            "release prod",
+            issue_id=3,
+            current_stage="Done",
+            glab_handle="relowner",
+        )
+        self.assertFalse(blocked["allowed"])
+        self.assertEqual(blocked["reason"], "chain_safe_pause")
+        self.assertEqual(blocked["pauseStage"], "StagingBacklog")
+
+        # Once fix/3 is merged into main, release chain is allowed
+        subprocess.run(
+            ["git", "merge", "--no-ff", "fix/3-demo", "-m", "Merge fix/3-demo into main"],
+            cwd=self.repo,
+            check=True,
+            capture_output=True,
+        )
+        allowed = sc.evaluate_chain(
+            self.repo,
+            "release prod",
+            issue_id=3,
+            current_stage="Done",
+            glab_handle="relowner",
+        )
+        self.assertTrue(allowed["allowed"])
+        self.assertTrue(any("trace_issue.py --verify-merged" in g for g in allowed["requiredGuards"]))
+
 
 if __name__ == "__main__":
     unittest.main()

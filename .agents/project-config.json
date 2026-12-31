@@ -4,7 +4,7 @@
   "projectType": "legacy",
   "profile": "toolkit",
   "workingLanguage": "en",
-  "installedKitVersion": "1.0.0",
+  "installedKitVersion": "1.2.0",
   "kitMode": "plugin",
   "kanban": {
     "provider": "gitlab",

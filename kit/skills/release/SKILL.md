@@ -44,7 +44,7 @@ Drives the **Release Pipeline** (`Done` -> `StagingBacklog` -> `StagingValidatio
    - Preview the exact branches to merge cleanly into `main` (and delete afterward).
    - Preview the expected business-level diff using `/photo --diff prod..staging` (plus the incoming branches).
 3. **Wait for Explicit Human OK**, then execute:
-   - Merge each approved branch into `main` and delete the merged delivery branch.
+   - Merge each approved branch/MR **sequentially** into `main` (never fire parallel merges without re-checking mergeability), verifying `glab mr view <iid> --output json` reports `state == "merged"` (halt immediately if GitLab queued auto-merge or flagged `conflict` / `unmergeable`), and delete the merged delivery branch.
    - Push `main` (triggers `deploy:staging` and `sync_kanban.py` -> `StagingBacklog`).
    - Sync **`main -> dev`** so `dev` stays up to date without stale drift.
    - Post `[Release]` handoff notes on each promoted issue and output the updated `/photo --diff prod..staging` summary for Business/PO homologation.
@@ -66,19 +66,22 @@ Guides Business/PO homologation in `Staging` or `PreProd`:
 ## 3. `/release rc <vX.Y.Z-rc.N>` *(PreProd Release Candidate — 1 Confirmation Gate)*
 
 1. Verify all issues targeted for PreProd are in `StagingValidated` (none `Blocked`).
-2. **Version Sync Gate (MANDATORY before tagging):**
+2. **Release Ancestry & Open-MR Gate (MANDATORY before tagging):**
+   - Run `python <plugin-root>/skills/flow/scripts/trace_issue.py <id> --repo . --verify-merged origin/main` for every candidate issue `#<id>` and verify via `glab mr list --state opened` that **no open MR** exists for any candidate issue.
+   - **Block tagging immediately** if any candidate issue's delivery commit is missing from `origin/main` (excluding `chore(release):` metadata commits) or has an unmerged/conflicting MR.
+3. **Version Sync Gate (MANDATORY before tagging):**
    - Inspect every repository version manifest (`package.json`, `plugin.json`, `kit/VERSION`, `.csproj`, `pyproject.toml`, `Cargo.toml`, etc.) and compare its base version against `X.Y.Z`.
    - If any manifest differs from `X.Y.Z`, stage a version-bump commit on `main` (`chore(release): bump version to X.Y.Z`, plus `main -> dev` sync in `app` profile) inside this **same `1 OK Gate`** before creating the tag. Never push a tag against an unbumped commit.
-3. Run pre-deployment checks (`/deploy check`: build, lint, tests, security/env check).
-4. Present the candidate issue list, `/photo --diff prod..staging` summary, any required version-bump commit, and exact `git tag -a <vX.Y.Z-rc.N> -m "..."` + `git push origin <vX.Y.Z-rc.N>` commands.
-5. **Wait for Explicit Human OK**, execute the bump (if needed) + tag push (triggers `deploy:preprod` and `sync_kanban.py` -> `PreProdBacklog`).
-6. **CI Green Gate (MANDATORY after pushing tag):** Verify the tag pipeline (`validate-tag`, tests, package publish) finishes green before confirming `PreProdBacklog` readiness.
+4. Run pre-deployment checks (`/deploy check`: build, lint, tests, security/env check).
+5. Present the candidate issue list, `/photo --diff prod..staging` summary, any required version-bump commit, and exact `git tag -a <vX.Y.Z-rc.N> -m "..."` + `git push origin <vX.Y.Z-rc.N>` commands.
+6. **Wait for Explicit Human OK**, execute the bump (if needed) + tag push (triggers `deploy:preprod` and `sync_kanban.py` -> `PreProdBacklog`).
+7. **CI Green Gate (MANDATORY after pushing tag):** Verify the tag pipeline (`validate-tag`, tests, package publish) finishes green before confirming `PreProdBacklog` readiness.
 
 ---
 
 ## 4. `/release prod <vX.Y.Z>` *(Production Release — 1 Confirmation Gate)*
 
-1. Verify all release issues are in `PreProdValidated` (none `Blocked`) and confirm repository version manifests on `main` already match `X.Y.Z` (halt immediately on mismatch).
+1. Verify all release issues are in `PreProdValidated` (none `Blocked`), confirm every issue passes the **Release Ancestry & Open-MR Gate** (`trace_issue.py <id> --repo . --verify-merged origin/main` + zero open MRs), and confirm repository version manifests on `main` already match `X.Y.Z` (halt immediately on mismatch).
 2. Run the **5-Phase Deployment Safety Check** (`deployment-procedures`): Prepare, Backup verified, Rollback plan ready (previous `vX.Y.Z` tag), Monitoring ready.
 3. Generate concise **Release Notes** from `/photo --diff <prev-prod-tag>..main` (excluding pre-release QA bugs).
 4. Present exact `git tag -a <vX.Y.Z> -m "..."` + `git push origin <vX.Y.Z>` commands (and if `.agents/team-map.json` exists, run `python <plugin-root>/scripts/generate_team_map.py --handoff "Release Prod"` to include public `@mentions` and optional external release notification drafts) and **wait for Explicit Human OK** (never dispatch external skills without explicit approval; never paste `.team-contacts.local.json` into GitLab notes).

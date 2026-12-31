@@ -3,7 +3,7 @@ name: gitlab-kanban
 version: 1.0.0
 priority: P1
 trigger: always_on
-description: Project-level GitLab Free Kanban adapter (17 stages, glab CLI, CI sync, and /retro JSONL queue).
+description: Project-level GitLab Free Kanban adapter (17 stages, glab CLI, CI sync, and /kaizen JSONL queue).
 ---
 
 # GitLab Kanban Tracking & Team Process Rule (Project-Level Provider Adapter)
@@ -61,12 +61,15 @@ Every work item moves sequentially through these mutually exclusive stages:
      - `[PO]` Brainstorm / prioritization (`Open` -> `RefinBacklog`)
      - `[Refin]` Acceptance criteria & scope locked (`Refin` -> `ProtBacklog` or `DevBacklog`)
      - `[Proto]` Prototype / design validated (`Prototype` -> `DevBacklog`)
-     - `[Dev]` Branch created (`feature/<id>-<slug>`), tested in `Local`, MR opened with `Refs #<id>` (never `Closes #<id>`, so GitLab does not auto-close on merge) and merged to `main` (triggering `deploy:dev`), moved to `QABacklog`
+     - `[Dev]` Branch created (`feature/<id>-<slug>`), tested in `Local`, MR opened with `Refs #<id>` (never `Closes #<id>`, so GitLab does not auto-close on merge) and merged to `dev` (`app` profile, triggering `deploy:dev`) or opened against `main` (`toolkit` profile), moved to `QABacklog`
      - `[QA]` Verified in `Dev` environment (`QA` -> `Done`)
      - `[Release]` Environment validation passed (`Done` -> `StagingBacklog` -> `StagingValidation` -> `StagingValidated` -> `PreProdValidation` -> `PreProdValidated` -> `Closed`)
 4. **Credentials & Offline Fallback:**
    - GitLab credentials (`GITLAB_HOST`, `GITLAB_TOKEN`, `GITLAB_PROJECT_ID`) live in the gitignored `.env` file and are loaded automatically by `bootstrap_board.py` and `kanban_kpi.py`. Never commit or print `GITLAB_TOKEN`.
    - If `glab` cannot reach GitLab or lacks a token, do not fail silently: note the exact `glab` transition commands in the response so the user can sync once online/authenticated.
+5. **Sequential Merge & Post-Merge Verification (No Silent Auto-Merge):**
+   - Never fire parallel `glab mr merge` calls against `main` without re-checking mergeability between merges.
+   - After every `glab mr merge <iid>`, verify `glab mr view <iid> --output json` reports `state == "merged"` (not `opened` with scheduled auto-merge or `detailed_merge_status == "conflict"`). Never transition an issue to `StagingBacklog`, tag a release, or close it while an associated MR remains `opened`.
 
 ---
 
