@@ -36,6 +36,7 @@ Drives the **Development** stage (`DevBacklog` -> `Development` -> `QABacklog`) 
 1. **Gather Context:**
    - Read Kanban issue `#<id>` (`glab issue view <id>` or configured provider): Connextra narrative, Delta (`Added / Modified / Removed`), BDD Gherkin scenarios, Business Rules, and Out of Scope.
    - Read the target Living Feature Spec in `docs/features/` (current behavior before this change).
+   - Read relevant `docs/architecture/` topics and `docs/architecture/adr/` records (`accepted` = firm constraint; `open`/`partial` = surface as explicit open questions without guessing).
    - Read transient `docs/specs/issue-<id>.md` and prototype artifacts (`docs/prototypes/issue-<id>/`, `DESIGN.md`, `COMPONENTS.md`) if present. If `#<id>` references `Parent Prototype: #<epic-id>`, also read the parent epic issue, its `[Proto]` handoff note (`Screen/Slot -> Child Issue` map), and `docs/specs/issue-<epic-id>.md`.
    - Scan codebase impact and check open Kanban issues touching the same domain to flag concurrent deltas.
 2. **Role-Gated Stage Chaining & Branch Preparation (Feature-Branch Promotion):**
@@ -67,13 +68,16 @@ Run an **oriented self-review** in chat before finishing:
    - For `fix/*` and `hotfix/*`: check whether business behavior/contracts changed (only sync `docs/features/` if yes). Confirm `type:bug` issues carry **no `sp:*` label** (`0 SP`).
    - Confirm SP was **not** inflated during `Development` (technical difficulty or AI retries never alter `sp_baseline`/`sp_revised`).
    - Confirm no inline `Related Stories` footer table was added (history lives in `git log`).
+5. **Architectural Drift Check (`docs/architecture/`):**
+   - Inspect `git diff main...HEAD --stat` for changes impacting stack, data/migrations, APIs, security/IAM, testing, infra/IaC, CI/CD, or observability.
+   - If architectural impact is detected, flag which `docs/architecture/` topic(s) or `ADR-NNN` must be updated on the delivery branch before `/dev finish` (never include secret values).
 
 ---
 
 ## 3. `/dev finish <issue-id>` *(1 Single Confirmation Gate)*
 
 1. Run `/dev check` if not already verified for the current diff.
-2. Execute `/refin sync <issue-id>` on the delivery branch (conditionally for `fix/*` and `hotfix/*`).
+2. Execute `/refin sync <issue-id>` on the delivery branch (conditionally for `fix/*` and `hotfix/*`), and sync any affected `docs/architecture/` topic files or `ADR-NNN` records (`status: accepted`) on the same delivery branch.
 3. **Auto-Detect Delivery, Token & Learning Metrics (v3 Standard):**
    - Run `python <plugin-root>/skills/gitlab-issues/scripts/delivery_metrics.py detect-git --repo . --base main --head HEAD` to pre-fill **Screens**, **Tables**, and **Business Rules** (`docs/features/` topics) created/modified on the branch.
    - Extract active effort minutes, tokens (`input`, `output`, `cache_read`), and USD cost from the current session (`worklog.py import-transcript` for Antigravity or `worklog.py import-gemini-cli` for Gemini CLI) into **`.private/metrics/worklog.jsonl`** (gitignored in target/client repos; never commit realized effort into client Git repos).

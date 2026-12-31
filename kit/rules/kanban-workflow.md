@@ -44,6 +44,11 @@ Separate the **current state of the application ("Photo")** from **incremental c
    - Structured meeting records (`docs/meetings/YYYY-MM-DD-<slug>.md`, generated via `/meeting ingest` using `docs/glossary.md` as domain reference) start as `status: draft` and become the project's official **Decision & Alignment Source of Truth** (`DEC-*` indexed in `docs/meetings/README.md`) once human-reviewed via `/meeting approve`.
    - Raw transcripts (`.vtt` / `.txt`) live **exclusively** in gitignored `.private/transcripts/` and are never committed to Git.
    - `/refin summary` consumes approved `docs/meetings/` records (or delegates raw `.vtt` ingestion to `/meeting`) to cross-check decisions against `docs/features/` and produce Deltas without ever conflating meeting decisions with already-built behavior.
+5. **Living Platform Architecture & ADRs (`docs/architecture/`) — Platform Source of Truth:**
+   - Modular, stack- and cloud-agnostic architecture documentation (`architecture.md` hub + `adr/README.md` + `adr/ADR-NNN-<slug>.md` + 11 topic files for `app`, or the lean 5-file subset `architecture.md`, `adr/`, `01-stack-and-conventions.md`, `06-quality-and-testing.md`, `09-cicd-and-engineering-tools.md` for `toolkit`/`hub`).
+   - **Canonical Filenames + Localized Content:** Filenames remain canonical English for deterministic tooling; titles and prose follow `workingLanguage` (`en` or `pt-BR`).
+   - **Non-Blocking Open-Points Contract:** Topic frontmatter uses `status: open | partial | accepted | n/a`. Skills treat `accepted` as a firm constraint and surface `open`/`partial` items as explicit questions without guessing or blocking delivery.
+   - **Environment Parity & Upstream Guardrail:** `docs/architecture/` travels with code in Git (`Local -> Dev -> Staging -> PreProd -> Prod`). Upstream stages (`/meeting`, `/lean-inception`, `/refin`) may only create `ADR-NNN` with `status: proposed`; topic files `01–11` reflect observed/implemented state (`/setup` baseline or `/dev finish` on `feature/*`). Never read real `.env` files or write secrets into `docs/architecture/`.
 
 ---
 

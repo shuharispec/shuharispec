@@ -613,3 +613,93 @@ test("Global Antigravity and Claude Code plugins package GitLab repo templates",
   fs.rmSync(tmpHome, { recursive: true, force: true });
 });
 
+
+test("runInit --with-arch --lang pt-BR scaffolds 11 canonical English-named topics with Portuguese content", () => {
+  const tmpTarget = makeTempDir("mk-arch-pt-");
+  const res = runInit(tmpTarget, new Set(["--with-arch"]), {
+    silent: true,
+    langOption: "pt-BR",
+    profileOption: "app",
+  });
+
+  assert.ok(res.architectureRes);
+  assert.equal(res.architectureRes.created.length, 14);
+  const stackFile = path.join(tmpTarget, "docs", "architecture", "01-stack-and-conventions.md");
+  assert.ok(fs.existsSync(stackFile));
+  const content = fs.readFileSync(stackFile, "utf8");
+  assert.match(content, /^---[\s\S]*status:\s*open/m);
+  assert.match(content, /01\. Stack e Convenções de Repositório/);
+
+  // Re-running without --force is non-destructive
+  fs.writeFileSync(stackFile, content.replace("status: open", "status: accepted"), "utf8");
+  const rerun = runInit(tmpTarget, new Set(["--with-arch"]), {
+    silent: true,
+    langOption: "pt-BR",
+    profileOption: "app",
+  });
+  assert.equal(rerun.architectureRes.created.length, 0);
+  assert.match(fs.readFileSync(stackFile, "utf8"), /status:\s*accepted/);
+
+  fs.rmSync(tmpTarget, { recursive: true, force: true });
+});
+
+test("runDoctor --deep extracts env var names without reading real .env and flags secrets in docs/architecture", () => {
+  const tmpTarget = makeTempDir("mk-deep-");
+  fs.writeFileSync(path.join(tmpTarget, "package.json"), '{"name":"deep-app"}');
+  fs.writeFileSync(path.join(tmpTarget, ".env"), "SUPER_SECRET_KEY=do_not_read_me\n");
+  fs.writeFileSync(path.join(tmpTarget, ".env.example"), "DATABASE_URL=postgres://user:pass@localhost/db\nPORT=3000\n");
+  fs.mkdirSync(path.join(tmpTarget, "src"), { recursive: true });
+  fs.writeFileSync(path.join(tmpTarget, "src", "routes.js"), "export const key = process.env.API_KEY;\n");
+
+  runInit(tmpTarget, new Set(["--with-arch"]), { silent: true, langOption: "en", profileOption: "app" });
+
+  const report = runDoctor(tmpTarget, { silent: true, deep: true });
+  assert.ok(report.deepInventory);
+  assert.equal(report.deepInventory.redactionApplied, true);
+  assert.ok(report.deepInventory.envVarNames.includes("DATABASE_URL"));
+  assert.ok(report.deepInventory.envVarNames.includes("PORT"));
+  assert.ok(report.deepInventory.envVarNames.includes("API_KEY"));
+  assert.equal(report.deepInventory.envVarNames.includes("SUPER_SECRET_KEY"), false);
+  assert.ok(report.deepInventory.apiRoutes.includes("src/routes.js"));
+  assert.equal(report.docs.architecture.statusCounts.open, 11);
+
+  // Inject secret pattern into docs/architecture and verify doctor emits high-severity security gap
+  fs.writeFileSync(
+    path.join(tmpTarget, "docs", "architecture", "05-security-iam-and-compliance.md"),
+    "---\nstatus: partial\n---\nToken: glpat-1234567890abcdefghij\n",
+    "utf8",
+  );
+  const secReport = runDoctor(tmpTarget, { silent: true });
+  assert.ok(
+    secReport.gaps.some((g) => g.severity === "high" && g.area === "security" && g.message.includes("GitLab Token")),
+  );
+
+  fs.rmSync(tmpTarget, { recursive: true, force: true });
+});
+
+test("runDoctor accepts lean 5-file architecture subset for toolkit profile", () => {
+  const tmpTarget = makeTempDir("mk-toolkit-arch-");
+  runInit(tmpTarget, new Set(["--with-arch"]), { silent: true, langOption: "en", profileOption: "toolkit" });
+  fs.writeFileSync(
+    path.join(tmpTarget, ".agents", "project-config.json"),
+    JSON.stringify({
+      schemaVersion: 1,
+      projectName: "demo-kit",
+      projectType: "legacy",
+      profile: "toolkit",
+      workingLanguage: "en",
+      kitMode: "plugin",
+      kanban: { provider: "none" },
+      git: { host: "none", branches: { integration: "main", staging: "main" } },
+      ci: { provider: "none" },
+      testing: { runner: "node --test" },
+    }),
+  );
+
+  const report = runDoctor(tmpTarget, { silent: true });
+  assert.equal(report.docs.architecture.subset, "lean");
+  assert.equal(report.docs.architecture.statusCounts.missing, 0);
+  assert.equal(report.gaps.some((g) => g.area === "architecture"), false);
+
+  fs.rmSync(tmpTarget, { recursive: true, force: true });
+});

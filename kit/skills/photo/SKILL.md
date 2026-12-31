@@ -23,11 +23,13 @@ Delegates directly to **`/refin photo`** in `<plugin-root>/skills/refin/SKILL.md
 ## Usage Examples
 
 ```
-/photo                              - List all living domains in local workspace
-/photo campaigns --env dev          - Inspect campaigns photo running in Dev (origin/dev)
-/photo --env staging                - Inspect Staging photo (origin/main)
-/photo --diff prod..staging         - Summarize business-level Added/Modified/Removed going to Prod
-/photo --diff staging..dev          - Summarize what is currently in QA (Dev) ahead of Staging
+/photo                                        - List all living feature domains in local workspace
+/photo campaigns --env dev                    - Inspect campaigns feature photo running in Dev (origin/dev)
+/photo --env staging                          - Inspect Staging feature photo (origin/main)
+/photo --diff prod..staging                   - Summarize business-level Added/Modified/Removed going to Prod
+/photo --scope arch --env dev                 - Inspect Living Platform Architecture (docs/architecture/) in Dev
+/photo --arch --diff prod..staging            - Summarize architectural changes going to Prod
+/photo --scope all --diff staging..dev        - Inspect both docs/features/ and docs/architecture/ diffs
 ```
 
 ---
