@@ -79,8 +79,31 @@ export function copySelected(srcDir, dstDir, names, options = {}) {
 }
 
 /**
+ * Copies GitLab repo bootstrap templates from rootDir into a global plugin directory
+ * so `bootstrap_repo.py` works in plugin mode without a local repository clone.
+ */
+export function installGitlabRepoTemplates(rootDir, targetDir) {
+  const repoTemplateFiles = [
+    "scripts/ci/sync_kanban.py",
+    ".githooks/commit-msg",
+    ".gitlab/issue_templates/Feature.md",
+    ".gitlab/issue_templates/Bug.md",
+    ".gitlab/issue_templates/Chore.md",
+  ];
+  for (const relPath of repoTemplateFiles) {
+    const srcFile = path.join(rootDir, relPath);
+    if (fs.existsSync(srcFile)) {
+      const dstFile = path.join(targetDir, relPath);
+      fs.mkdirSync(path.dirname(dstFile), { recursive: true });
+      fs.copyFileSync(srcFile, dstFile);
+    }
+  }
+}
+
+/**
  * Copies the self-contained CLI runtime (bin/, templates/, schemas/, shared scripts/, rules/)
- * into a global plugin directory so /setup and skill scripts work without a local repo clone.
+ * and GitLab repo templates into a global plugin directory so /setup and skill scripts work
+ * without a local repo clone.
  */
 export function installPluginRuntime(kitDir, rootDir, targetDir) {
   const srcBinDir = path.join(rootDir, "bin");
@@ -127,6 +150,8 @@ export function installPluginRuntime(kitDir, rootDir, targetDir) {
       }
     }
   }
+
+  installGitlabRepoTemplates(rootDir, targetDir);
 }
 
 /**

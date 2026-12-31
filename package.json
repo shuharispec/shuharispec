@@ -31,6 +31,9 @@
   "files": [
     "bin",
     "kit",
+    "scripts/ci/sync_kanban.py",
+    ".githooks/commit-msg",
+    ".gitlab/issue_templates",
     "plugin.json",
     "LICENSE",
     "NOTICE",

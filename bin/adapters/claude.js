@@ -97,6 +97,8 @@ export function createClaudeCodeAdapter() {
         "schemas",
         "scripts",
         "rules",
+        ".githooks",
+        ".gitlab",
         ...allSelected,
       ]);
       if (fs.existsSync(manifestSrc)) {
