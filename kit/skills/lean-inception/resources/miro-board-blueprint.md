@@ -13,7 +13,7 @@
 | **Timeline (Days 1–5)** | `(0, 0)` | `7940 × 240` | Brand badge + title/subtitle + 5 color-coded Day cards aligned across the full width of the 9 activities. |
 | **Support Column** | `(0, 300)`..`(0, 1420)` | `720 × 1860` | Stacked frames: `Agenda & Kickoff` (`540h`), `Parking Lot` (`500h`), and neutral `Domain Glossary` (`740h`). |
 | **Activities 1–9** | `(780, 300)` step `+800` | `760 × 1860` each | Clean work frames for all 9 Caroli activities (`x = 780, 1580, 2380, 3180, 3980, 4780, 5580, 6380, 7180`). Right edge ends at `7940`, matching the Timeline. |
-| **Zone 2: Architecture & Compliance** | `(780, 2260)` | `3560 × 900` | Post-inception placeholder for `/miro generate diagram` (domains, regulatory controls, external integrations). |
+| **Zone 2: Architecture & Compliance** | `(780, 2260)` | `3560 × 900` | Post-inception placeholder for `/miro generate diagram` aligned with `docs/architecture/` `01–11` topics (stack, data/tenancy, APIs, IAM/compliance, infra/ops) and `FT<Slug>` Wave 0 enablers. |
 | **Zone 3: Story Map & Backlog (`/refin`)** | `(4380, 2260)` | `3560 × 900` | Post-inception placeholder for `/miro extract --to-refin` & Kanban sync (Backbone, Slice 1 MVP, Slice 2+). |
 | **Teleport Beacon (`WE ARE HERE`)** | `(-1920, -200)` | `440 × 155` + `flag` stamp | **Placed outside all frames** as a `<g data-group>` so it drags freely across locked frames. |
 

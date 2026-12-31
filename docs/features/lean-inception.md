@@ -12,7 +12,7 @@ The `/lean-inception` skill standardizes end-to-end **Lean Inception** workshops
 ### Core Capabilities
 
 1. **Miro Board Provisioning (`/lean-inception setup`):**
-   - Creates a clean, unlocked **Project Hub** board (`Miro Free`-friendly) containing **Stage 0 (Intro, Briefing & Pocket Playbooks with clickable deep-links)**, **Sticky Stacks Palette**, **Day 1–5 Timeline**, **Support Column (Agenda, Parking Lot, Domain Glossary)**, all **9 Caroli Activities**, **Hub Zones 2 & 3 (Architecture/Compliance + Story Map `/refin`)**, and a high-visibility grouped **"WE ARE HERE" Teleport Beacon** placed outside frames with a fixed deep-link URL.
+   - Creates a clean, unlocked **Project Hub** board (`Miro Free`-friendly) containing **Stage 0 (Intro, Briefing & Pocket Playbooks with clickable deep-links)**, **Sticky Stacks Palette**, **Day 1–5 Timeline**, **Support Column (Agenda, Parking Lot, Domain Glossary)**, all **9 Caroli Activities** (standardizing Technical Features `FT<Slug>` in *Wave 0 — Foundation Gate* alongside Business Features `F<Slug>`), **Hub Zones 2 & 3 (Architecture/Compliance aligned with `docs/architecture/` `01–11` topic map + Story Map `/refin`)**, and a high-visibility grouped **"WE ARE HERE" Teleport Beacon** placed outside frames with a fixed deep-link URL.
    - Adapts copy and labels to the target project's working language (`en` or `pt-BR`) and optionally embeds the project's registered brand logo (`docs/brand/`).
    - Enforces **1 explicit confirmation gate** before executing Miro MCP write tools.
 2. **Secret AI Hints Bank (`/lean-inception hints`):**

@@ -77,9 +77,9 @@ If Miro MCP tools are **not** present or return an authentication error:
 2. Follow [board-to-refin.md](./resources/board-to-refin.md) to classify frames, sticky notes, clusters, and comments into:
    - **Problem & Business Context**
    - **Adopted Decisions & Scope**
-   - **Candidate Functional & Technical Stories** (Connextra + Target `docs/features/` + `Added / Modified / Removed` Delta + BDD Gherkin)
+   - **Candidate Functional & Technical Stories** (`F<Slug>` Business Stories and `FT<Slug>` Wave 0 Technical Features mapped to `docs/architecture/` `01–11` topics; Connextra + Target `docs/features/` + `Added / Modified / Removed` Delta + BDD Gherkin)
    - **Open Questions & Edge Cases**
-3. **Upstream Guardrail:** Output deltas only (chat summary, draft stories, or optional transient `docs/specs/issue-<id>.md`). **Never** mutate `docs/features/` on `main`.
+3. **Upstream Guardrail:** Output deltas only (chat summary, draft stories, or optional transient `docs/specs/issue-<id>.md`). **Never** mutate `docs/features/` or `docs/architecture/01-*`..`11-*` on `main`.
 
 ### 2.4 `/miro generate <template> [--from <source>]` *(1 Confirmation Gate)*
 **Goal:** Populate a new or existing Miro board from ShuhariSpec living specs (`docs/features/`), architecture docs, or GitLab issues.
@@ -88,7 +88,7 @@ If Miro MCP tools are **not** present or return an authentication error:
    - `story-map` — User Story Mapping (Activities -> Backbone Steps -> Release Slices).
    - `feature-map` — Visual domain map generated from `docs/features/`.
    - `roadmap` — Kanban/Sprint roadmap mirrored from GitLab issues.
-2. Read the local source (`docs/features/...`, `PLAN.md`, or `glab issue list --output json`).
+2. Read the local source (`docs/features/...`, `docs/architecture/...`, `PLAN.md`, or `glab issue list --output json`).
 3. Present the **planned board structure** (target board, frames, elements/Mermaid code) and wait for **1 explicit user confirmation** before invoking write/create Miro MCP tools.
 
 ### 2.5 `/miro sync-gitlab <miro-to-gitlab | gitlab-to-miro>` *(1 Confirmation Gate)*

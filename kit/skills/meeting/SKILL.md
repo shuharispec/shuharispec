@@ -20,6 +20,7 @@ ShuhariSpec separates project truth into three non-overlapping layers:
 | Layer | Directory | What It Owns | Mutated When |
 | :--- | :--- | :--- | :--- |
 | **Decisions & Alignments** | `docs/meetings/` (`status: approved`) | **Why & What Was Agreed** — governance, scope decisions (`DEC-XX`), action items, open questions | Reviewed & approved via `/meeting approve` |
+| **Living Platform Architecture** | `docs/architecture/` & `adr/` | **Platform & Infra Truth** — stack, data, APIs, security, testing, cloud/IaC, ops, ADRs | `/setup` baseline, `/meeting approve` (`ADR-NNN` `proposed` only), or `/dev finish` |
 | **Living Functional Photo** | `docs/features/` | **What Is Currently Built** — implemented behavior per Git environment | Consolidated on delivery branch via `/refin sync` during `/dev finish` |
 | **Deltas in Flight** | Kanban + `docs/specs/` | **What Is Being Changed Now** — User Stories, contracts, transient specs | During `Refin` / `Prototype` / `Development` |
 
@@ -72,7 +73,7 @@ ShuhariSpec separates project truth into three non-overlapping layers:
 1. Re-read `docs/meetings/<file>` to capture any manual edits the user made during review.
 2. Update front-matter `status: draft` → `status: approved` and add `approved_at: YYYY-MM-DD`.
 3. Update `docs/meetings/README.md` moving its decisions into the **Approved Decisions Log** and syncing open action items.
-4. Propose concrete downstream propagations (e.g., update `docs/glossary.md`, update `.agents/team-map.json`, update `.agents/memory/`, or run `/refin summary <meeting-file>` to derive Kanban stories) and wait for **1 explicit OK** before applying external/downstream changes.
+4. Propose concrete downstream propagations (e.g., update `docs/glossary.md`, update `.agents/team-map.json`, update `.agents/memory/`, promote technical `DEC-*` decisions into new `docs/architecture/adr/ADR-NNN-<slug>.md` files with `status: proposed` + update `docs/architecture/adr/README.md`, or run `/refin summary <meeting-file>` to derive Kanban stories) and wait for **1 explicit OK** before applying external/downstream changes. (**Upstream Guardrail:** never mutate `docs/architecture/01-*`..`11-*` topic files on `main` during `/meeting approve`.)
 
 ### 3.3 `/meeting list [--status draft|approved|all]`
 **Goal:** Display the chronological index of meetings, approved decisions (`DEC-*`), and pending action items from `docs/meetings/README.md`.

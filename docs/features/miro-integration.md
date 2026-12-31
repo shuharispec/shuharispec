@@ -3,7 +3,7 @@
 - **Domain:** `miro-integration`
 - **Capability:** `overview`
 - **Status:** `Active`
-- **Last Synced Story:** `#28`
+- **Last Synced Story:** `#31`
 
 ---
 
@@ -53,7 +53,7 @@ Provides an MCP-first `/miro` skill for **Google Antigravity** and **Gemini CLI*
 - **BR-01 (MCP-First):** All Miro operations use the official Miro Remote MCP Server (`https://mcp.miro.com/`) via OAuth 2.1; no static REST token or custom HTTP client is required.
 - **BR-02 (Permission & Secret Hygiene):** Agents operate strictly within the authenticated user's Miro OAuth 2.1 team/board permissions and never print or commit tokens or credentials.
 - **BR-03 (Confirmation Gate):** Read-only inspection (`/miro check`, `/miro read`, `/miro extract`) runs automatically; creating boards, bulk-editing Miro items, or creating/updating GitLab issues requires **1 explicit user confirmation**.
-- **BR-04 (Upstream Living Spec Guardrail):** Extracting Miro boards into `/refin` produces only deltas (draft stories / transient specs) and never mutates `docs/features/` on `main`.
+- **BR-04 (Upstream Living Spec Guardrail):** Extracting Miro boards into `/refin` (`F<Slug>` and `FT<Slug>` Wave 0 Technical Features mapped to `docs/architecture/` `01–11` topics) produces only deltas (draft stories / transient specs) and never mutates `docs/features/` or `docs/architecture/01-*`..`11-*` on `main`.
 - **BR-05 (Platform Scope):** Setup guides target **Google Antigravity** and **Gemini CLI** exclusively.
 
 ## 5. Interfaces, Data & UI References

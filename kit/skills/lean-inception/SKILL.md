@@ -40,8 +40,8 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
    - **Stage 0:** Brand header (if registered in `docs/brand/`), neutral Briefing (`15 min`), Facilitation Loop & Rules (`10 min`), and 3×3 grid of pocket playbooks with clickable deep-links to Activities 1–9.
    - **Sticky Stacks:** Pre-colored dispensers (`yellow` Team Ideas, `green/orange/red` Activity 7 confidence, `pink` Doubts/Parking Lot; reserve `violet` for AI).
    - **Timeline + Support:** Day 1–5 Timeline, Agenda & Kickoff, Parking Lot, Neutral Domain Glossary.
-   - **9 Caroli Activities:** Product Vision, Is/Is Not/Does/Does Not Do, Product Goals, Personas, User Journeys, Feature Brainstorming, Technical/Business/UX Review (`E`/`$`/`❤️`), Sequencer, and MVP Canvas.
-   - **Optional Hub Zones (`--free-hub`, default on):** Zone 2 (Architecture & Compliance) and Zone 3 (Story Map & `/refin` Backlog).
+   - **9 Caroli Activities:** Product Vision, Is/Is Not/Does/Does Not Do, Product Goals, Personas, User Journeys, Feature Brainstorming (standardizing Technical Features `FT<Slug>` in *Wave 0 — Foundation Gate* alongside Business Features `F<Slug>`), Technical/Business/UX Review (`E`/`$`/`❤️`), Sequencer, and MVP Canvas.
+   - **Optional Hub Zones (`--free-hub`, default on):** Zone 2 (Architecture & Compliance aligned with `docs/architecture/` `01–11` topic map) and Zone 3 (Story Map & `/refin` Backlog).
    - **Teleport Beacon:** High-contrast grouped callout + flag stamp outside locked frames.
 3. Present the preview and wait for **1 explicit confirmation** before calling Miro MCP write tools.
 4. After creation, instruct the user to apply a 10-second `Ctrl + A` → `Ctrl + Shift + L` Lock in Miro (leaving only the beacon and sticky stacks unlocked).
@@ -75,7 +75,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 1. **Zero Spoiler Before Team Divergence:** Never paste AI hints onto the Miro board during `setup` unless the user explicitly overrides Option C.
 2. **Miro Lock Awareness:** Never author `data-locked` via SVG; always inform the user how to lock the frame skeleton in the Miro UI and keep the Teleport Beacon outside frames.
 3. **Preserve Beacon ID:** Always update/move the existing beacon `data-miro-id` rather than deleting and recreating it, so the shared teleport link stays valid for the entire workshop.
-4. **Upstream Living Spec Fidelity:** Keep `docs/discovery/lean-inception-ai-hints.md` strictly as discovery support; living specs in `docs/features/` are updated only during `/dev finish` via `/refin sync`.
+4. **Upstream Living Spec Fidelity:** Keep `docs/discovery/lean-inception-ai-hints.md` strictly as discovery support; living specs in `docs/features/` and `docs/architecture/01-*`..`11-*` are updated only during `/dev finish` (upstream may propose `ADR-NNN` with `status: proposed` only).
 5. **Isolated Cost & Draft Sizing:** Log Lean Inception effort with `phase: "inception"` in `docs/metrics/worklog.jsonl` (auto-detected by `worklog.py` for `/lean-inception`), and use T-Shirt or `/estimates score --event draft` without locking `sp_baseline` until `/refin finish`.
 
 ---

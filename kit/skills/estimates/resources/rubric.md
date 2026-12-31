@@ -8,9 +8,9 @@ Score each dimension by **counting concrete artifacts, rules, risks, and validat
 
 | Dimension | Counting Formula (`0..∞`) |
 | :--- | :--- |
-| **D1. Artifacts Manipulated** | `+1.0` per primary screen, route, DB table, or core module created/refactored; `+0.5` per UI component, API endpoint, CLI script, migration, or catalog file |
+| **D1. Artifacts Manipulated** | `+1.0` per primary screen, route, DB table, or core module created/refactored; `+0.5` per UI component, API endpoint, CLI script, migration, or catalog file *(count `0` for platform artifacts already scored in a prerequisite `FT<Slug>` story)* |
 | **D2. Business Rules & Logic** | `+0.5` per new/modified business rule, calculation, state transition, or validation (`+0.25` per batched/repetitive rule, e.g., i18n keys or FluentValidation codes) |
-| **D3. Integrations & Risk** | `+0` isolated; `+1` internal service reuse; `+2` new internal contract, schema migration, or CI pipeline; `+3` per external API, critical auth/security, or high-concurrency risk |
+| **D3. Integrations & Risk** | `+0` isolated; `+1` internal service reuse; `+2` new internal contract, schema migration, or CI pipeline; `+3` per external API, critical auth/security, or high-concurrency risk *(count `0` if already scored in prerequisite `FT<Slug>`)* |
 | **D4. Validation & Acceptance** | `+0.5` per BDD scenario, unit test suite, or E2E spec created/updated |
 
 ---
