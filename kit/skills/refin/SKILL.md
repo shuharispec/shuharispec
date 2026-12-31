@@ -111,11 +111,11 @@ The `/refin` skill operates as an interactive Requirements Analyst & PO assistan
 
 ---
 
-### 5. `/refin photo [<domain-or-path>] [--env <local|dev|staging|preprod|prod|git-ref>] [--diff <envA>..<envB>]`
-**Goal:** Inspect the current functional photo of any environment (or compare functional changes between two environments) without switching Git branches.
+### 5. `/refin photo [<domain-or-path>] [--env <local|dev|staging|preprod|prod|git-ref>] [--diff <envA>..<envB>] [--scope <features|arch|all>]`
+**Goal:** Inspect the current functional (`docs/features/`) and/or platform architecture (`docs/architecture/`) photo of any environment (or compare changes between two environments) without switching Git branches. (`--arch` is shorthand for `--scope arch`; default scope is `features`.)
 
 **Environment-to-Git Mapping (Defaults for `app` profile, overridable via project rules):**
-- `local` -> Active working tree (`docs/features/`)
+- `local` -> Active working tree (`docs/features/` and/or `docs/architecture/`)
 - `dev` -> `origin/dev` (fallback `dev`; for single-branch `toolkit` repos without `dev`, falls back to `origin/main`)
 - `staging` -> `origin/main` (fallback `main`)
 - `preprod` -> Latest `-rc.*` SemVer/CalVer tag (`git tag --list "*-rc.*" --sort=-v:refname`)
@@ -124,11 +124,12 @@ The `/refin` skill operates as an interactive Requirements Analyst & PO assistan
 
 **Actions:**
 1. **Single Environment View (`--env`):**
-   - For `local`, read `docs/features/` directly from the workspace.
-   - For any other environment, read `docs/features/` from the resolved Git ref using `git ls-tree` and `git show <ref>:<path>` (never checkout or dirty the working tree).
-   - Summarize the active capabilities, rules, and behaviors for the requested domain (or list the domain map if no domain was passed).
-2. **Cross-Environment Functional Diff (`--diff <envA>..<envB>`):**
-   - Run `git diff <refA>..<refB> -- docs/features/` and present a concise business-level summary of what is **Added**, **Modified**, and **Removed** between the two environments (e.g., what is live in `dev` vs. `prod`).
+   - Resolve target paths from `--scope` (`features` -> `docs/features/`, `arch` -> `docs/architecture/`, `all` -> both).
+   - For `local`, read directly from the workspace.
+   - For any other environment, read from the resolved Git ref using `git ls-tree` and `git show <ref>:<path>` (never checkout or dirty the working tree).
+   - Summarize active capabilities, rules, or architecture topic statuses (`open | partial | accepted | n/a`) and ADRs for the requested domain/topic.
+2. **Cross-Environment Diff (`--diff <envA>..<envB>`):**
+   - Run `git diff <refA>..<refB> -- <target-paths>` and present a concise summary of what is **Added**, **Modified**, and **Removed** between the two environments (e.g., what is live in `dev` vs. `prod`).
 
 ---
 

@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { auditArchitecture, scaffoldArchitecture, scanDeepInventory } from "./arch-scanner.js";
 import { resolveAdapters, resolveEnvPaths } from "./adapters/index.js";
 import { runTestEnv, runUse } from "./env-manager.js";
 import { hashEmail, installFromRemoteChannel, runUpdate } from "./update-check.js";
@@ -59,8 +60,8 @@ export function printUsage() {
   console.log(`ShuhariSpec CLI
 
 Usage:
-  shuharispec init [--target <dir>] [--tool antigravity|gemini|claude|all] [--role standalone|hub|satellite] [--copy-kit | --plugin] [--force]
-  shuharispec doctor [--target <dir>] [--tool ...] [--json]
+  shuharispec init [--target <dir>] [--tool antigravity|gemini|claude|all] [--role standalone|hub|satellite] [--with-arch] [--lang en|pt-BR] [--profile app|toolkit] [--copy-kit | --plugin] [--force]
+  shuharispec doctor [--target <dir>] [--tool ...] [--deep] [--json]
   shuharispec publish-plugin [--tool antigravity|claude|all] [--all] [--dry-run]
   shuharispec use <staging|preprod|prod|local|auto> [--tool ...] [--all]
   shuharispec update [--env <staging|preprod|prod>] [--tool ...] [--check] [--yes] [--no-cache]
@@ -82,6 +83,10 @@ Options:
   --target <dir>  Target project directory (default: current directory)
   --tool <list>   Target tools: antigravity, gemini, claude, all (default: antigravity)
   --role <role>   Project role for init: standalone (default), hub, satellite
+  --with-arch     Scaffold docs/architecture/ templates during init
+  --lang <lang>   Template language for init --with-arch: en (default) or pt-BR
+  --profile <p>   Project profile for init --with-arch: app (default) or toolkit
+  --deep          Include deterministic codebase inventory in doctor (no .env reads)
   --copy-kit      Copy full kit layers (.agents/skills, rules, etc.) into target
   --plugin        Copy only generic plugin skills into target
   --force         Overwrite existing files (backs up dirty/untracked files to os.tmpdir())
@@ -107,6 +112,8 @@ export function parseArgs(argv) {
   let env = null;
   let withSkills = null;
   let role = null;
+  let lang = null;
+  let profile = null;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -134,6 +141,14 @@ export function parseArgs(argv) {
       role = argv[++i];
     } else if (arg.startsWith("--role=")) {
       role = arg.slice("--role=".length);
+    } else if (arg === "--lang" && i + 1 < argv.length) {
+      lang = argv[++i];
+    } else if (arg.startsWith("--lang=")) {
+      lang = arg.slice("--lang=".length);
+    } else if (arg === "--profile" && i + 1 < argv.length) {
+      profile = argv[++i];
+    } else if (arg.startsWith("--profile=")) {
+      profile = arg.slice("--profile=".length);
     } else if (arg.startsWith("-")) {
       flags.add(arg);
     } else if (!command) {
@@ -143,7 +158,7 @@ export function parseArgs(argv) {
     }
   }
 
-  return { command, args, flags, target, tool, dir, env, withSkills, role };
+  return { command, args, flags, target, tool, dir, env, withSkills, role, lang, profile };
 }
 
 function getAllEntries(dirPath, isDirectory) {
@@ -304,7 +319,7 @@ function detectLegacyAndTools(targetDir, gitState) {
  */
 export function runDoctor(
   targetDir,
-  { json = false, silent = false, toolOption = null, envPaths = resolveEnvPaths() } = {},
+  { json = false, silent = false, toolOption = null, envPaths = resolveEnvPaths(), deep = false } = {},
 ) {
   const resolved = path.resolve(targetDir);
   if (!fs.existsSync(resolved)) {
@@ -344,11 +359,13 @@ export function runDoctor(
   const layers = Object.fromEntries(
     [...projectOwnedChecks, ...kitLayerChecks].map(([key, p]) => [key, fs.existsSync(p)]),
   );
+  const archAudit = auditArchitecture(resolved, projectConfig);
   const docs = {
     features: fs.existsSync(path.join(resolved, "docs", "features")),
     specs: fs.existsSync(path.join(resolved, "docs", "specs")),
     worklog: fs.existsSync(path.join(resolved, "docs", "metrics", "worklog.jsonl")),
     portfolio: fs.existsSync(path.join(resolved, "docs", "portfolio")),
+    architecture: archAudit,
   };
 
   const gaps = [];
@@ -427,6 +444,7 @@ export function runDoctor(
       action: "Create starter docs/metrics/worklog.jsonl via shuharispec init.",
     });
   }
+  gaps.push(...archAudit.gaps);
   if (role === "hub" && !fs.existsSync(path.join(resolved, "docs", "portfolio", "objectives.json"))) {
     gaps.push({
       severity: "medium",
@@ -500,6 +518,7 @@ export function runDoctor(
     adapters,
     toolAdapters,
     gaps,
+    ...(deep ? { deepInventory: scanDeepInventory(resolved) } : {}),
   };
 
   if (!silent) {
@@ -533,7 +552,7 @@ export function runDoctor(
 export function runInit(
   targetDir,
   flags,
-  { silent = false, toolOption = null, roleOption = null } = {},
+  { silent = false, toolOption = null, roleOption = null, langOption = null, profileOption = null } = {},
 ) {
   const resolved = path.resolve(targetDir);
   const validRoles = new Set(["standalone", "hub", "satellite"]);
@@ -622,6 +641,16 @@ export function runInit(
     fs.writeFileSync(worklogPath, "", "utf8");
   }
 
+  let architectureRes = null;
+  if (flags.has("--with-arch")) {
+    architectureRes = scaffoldArchitecture(KIT_DIR, resolved, {
+      lang: langOption || "en",
+      profile: profileOption || "app",
+      role,
+      force,
+    });
+  }
+
   let portfolioScaffolded = false;
   if (role === "hub") {
     const portfolioDir = path.join(resolved, "docs", "portfolio");
@@ -691,6 +720,7 @@ export function runInit(
     layersSkipped,
     adapterUpdates,
     portfolioScaffolded,
+    architectureRes,
     backupRoot: totalBackedUp > 0 ? backupRoot : null,
   };
 }
@@ -764,7 +794,7 @@ const isMain =
 
 if (isMain) {
   try {
-    const { command, args, flags, target, tool, dir, env, withSkills, role } = parseArgs(process.argv.slice(2));
+    const { command, args, flags, target, tool, dir, env, withSkills, role, lang, profile } = parseArgs(process.argv.slice(2));
     const targetDir = path.resolve(target || process.cwd());
     const optionalSkills = withSkills
       ? withSkills.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)
@@ -776,9 +806,9 @@ if (isMain) {
     }
 
     if (command === "init") {
-      runInit(targetDir, flags, { toolOption: tool, roleOption: role });
+      runInit(targetDir, flags, { toolOption: tool, roleOption: role, langOption: lang, profileOption: profile });
     } else if (command === "doctor") {
-      runDoctor(targetDir, { json: flags.has("--json"), toolOption: tool });
+      runDoctor(targetDir, { json: flags.has("--json"), toolOption: tool, deep: flags.has("--deep") });
     } else if (command === "publish-plugin") {
       runPublishPlugin(flags, { toolOption: tool, optionalSkills });
     } else if (command === "use") {

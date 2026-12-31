@@ -17,11 +17,12 @@ version: 1.0.0
 
 ### 1. Target Discovery & Deterministic Audit (`shuharispec doctor`)
 1. Identify the target repository path (supports multi-root workspaces or `--target <path>`, e.g., `../my-app`).
-2. Run `shuharispec doctor --target <target-path> --json` (or `node <plugin-root>/bin/cli.js doctor --target <target-path> --json`, where `<plugin-root>` is `~/.gemini/config/plugins/shuharispec` for Antigravity/Gemini CLI, `~/.claude/skills/shuharispec` for Claude Code, or the ShuhariSpec repo root in workspace mode):
+2. Run `shuharispec doctor --target <target-path> --deep --json` (or `node <plugin-root>/bin/cli.js doctor --target <target-path> --deep --json`, where `<plugin-root>` is `~/.gemini/config/plugins/shuharispec` for Antigravity/Gemini CLI, `~/.claude/skills/shuharispec` for Claude Code, or the ShuhariSpec repo root in workspace mode):
    ```bash
-   node <plugin-root>/bin/cli.js doctor --target <target-path> --json
+   node <plugin-root>/bin/cli.js doctor --target <target-path> --deep --json
    ```
-3. Inspect the JSON report (`projectType`, `git`, `detected`, `layers`, `docs`, `gaps`) without modifying any file in the target repository.
+3. Inspect the JSON report (`projectType`, `git`, `detected`, `layers`, `docs.architecture`, `deepInventory`, `gaps`) without modifying any file in the target repository.
+   - **Strict Secret Redaction:** `doctor --deep` never reads real `.env` or private key files (only `.env.example`/code/CI env var *names*). Never copy secret values, tokens, or connection strings into `docs/architecture/`.
 
 ### 2. Tool Selection Interview (Project-Scoped)
 Ask only what could not be auto-detected (or confirm detected defaults):
@@ -42,8 +43,13 @@ Present a clear table of **Current State vs. Target State** and the exact change
 Wait for explicit user confirmation before writing.
 
 ### 4. Apply & Progressive Memory Bootstrap
-1. Run `node <plugin-root>/bin/cli.js init --target <target-path> [--role standalone|hub|satellite]` (or `shuharispec init ...`; project-only mode: creates only `.agents/memory/`, `docs/` scaffolding, and `docs/portfolio/` when `--role hub`, without copying kit skills).
+1. Run `node <plugin-root>/bin/cli.js init --target <target-path> [--role standalone|hub|satellite] [--with-arch --lang <en|pt-BR> --profile <app|toolkit>]` (or `shuharispec init ...`; project-only mode: creates only `.agents/memory/`, `docs/` scaffolding, optional `docs/architecture/`, and `docs/portfolio/` when `--role hub`, without copying kit skills).
 2. Write `.agents/project-config.json` conforming to `<plugin-root>/schemas/project-config.schema.json` (including `role`, and `hub` / `portfolio` when applicable).
+3. **2-Phase Deep Architecture Reverse-Engineering (`docs/architecture/` + `.agents/memory/`):**
+   - Using the `deepInventory` from Phase 1, inspect key manifests, routes, schemas/migrations, CI, IaC, and test configs pillar-by-pillar to populate **verified facts** into `docs/architecture/` (`architecture.md` + `11` topics for `app`, or lean 5-file subset for `toolkit`/`hub`) in the project's `workingLanguage` (keeping canonical English filenames).
+   - Mark verified topics `status: accepted`, partially known topics `status: partial`, and undefined points `status: open` (listed in `architecture.md` under `Open Questions / TBD` — never guess). Optionally propose retroactive `ADR-NNN` (`status: accepted`) for major observed legacy choices.
+   - **Diff-First Idempotency on Re-Run:** Preserve existing `accepted` / manually edited sections, propose updates only for `open`/`partial` topics or detected code drift, and apply after **1 explicit OK**.
+   - Leave deep reverse-engineering of business features (`docs/features/`) on-demand via `/refin photo`.
 3. **Local-First Hub Bootstrap (when `role == "hub"` or user accepts Hub proposal):**
    - Initialize the Hub directory locally (`shuharispec init --role hub --target <hub-path>` or `/portfolio init --repo <hub-path>`) with **zero kit replication**.
    - If the Hub repository does not yet exist on the remote Git host, print ready-to-run `git init` / `glab repo create` commands and wait for **1 explicit confirmation** before executing any remote repo creation.

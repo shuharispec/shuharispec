@@ -203,6 +203,23 @@
         }
       },
       "additionalProperties": true
+    },
+    "architecture": {
+      "type": "object",
+      "description": "Living Platform Architecture documentation settings under docs/architecture/.",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "profileSubset": {
+          "type": "string",
+          "enum": ["full", "lean"],
+          "description": "full = all 11 topics (app default); lean = 5-file subset (toolkit/hub default)."
+        },
+        "excludedTopics": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": true
     }
   },
   "additionalProperties": true
